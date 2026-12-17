@@ -5345,12 +5345,13 @@ function pickSeenFilm0() {
   return c;
 }
 /* Pantalla de carga: mientras no hay películas listas (o se espera el próximo lote al final del scroll) todo se ve difuminado con el aviso de carga, así nunca se ve información incompleta. */
-let LDREADY = false;
+let LDREADY = false, SCY = 0;
 function ldTick() {
   const el = $('#ldov'); if (!el) return;
   const has = !!main.querySelector('article[data-id]');
   if (!has) LDREADY = false;
-  const mr = $('#more').getBoundingClientRect(), on = !!USER && VIEW === 'scroll' && $('#onb').hidden && (!LDREADY || (busy && mr.top < innerHeight - 40));
+  const arts = main.querySelectorAll('article[data-id]'), lr = arts.length ? arts[arts.length - 1].getBoundingClientRect() : null, atEnd = !!lr && lr.height > 0 && lr.bottom < innerHeight + 160;
+  const on = !!USER && VIEW === 'scroll' && $('#onb').hidden && (!LDREADY || (busy && atEnd));
   if (el.hidden === on) { el.hidden = !on; document.body.classList.toggle('ldon', on); }
   if (on && !$('#ldt').textContent) ldTip();
 }
@@ -5748,9 +5749,11 @@ function setView(v) {
 }
 $('#bar').addEventListener('click', e => {
   const b = e.target.closest('[data-v]'); if (!b) return;
+  const prev = VIEW; if (prev === 'scroll') SCY = scrollY;
   setView(b.dataset.v);
-  // "Descubrir cine" siempre trae películas nuevas
-  if (b.dataset.v === 'scroll') { S.n = Math.floor(Math.random() * 600); S.fil = { th: [], y: [], c: [], ci: [] }; FREL = 0; resetFeed(); }
+  // Volver a Descubrir desde otra sección deja todo como estaba; tocarlo estando en Descubrir trae películas nuevas
+  if (b.dataset.v === 'scroll' && prev !== 'scroll') { const y = SCY; requestAnimationFrame(() => scrollTo(0, y)); }
+  else if (b.dataset.v === 'scroll') { S.n = Math.floor(Math.random() * 600); S.fil = { th: [], y: [], c: [], ci: [] }; FREL = 0; resetFeed(); }
 });
 const TABS = [['top', '', 'Mi top', 'Tus 10 directores y tus 10 películas favoritas, según tu tabla de Duelos.'], ['wl', '', 'Watchlist', 'Películas que guardaste con “Quiero verla” en Descubrir cine.'], ['vw', '', 'Vistas', 'Todo lo que ya viste, con tu puntaje.'], ['bib', '', 'Biblioteca', 'Solo tus libros y fuentes guardadas, con sus notas y citas.']];
 const LINKS = [
