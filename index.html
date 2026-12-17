@@ -743,6 +743,9 @@ header #cur{display:none!important}
 
 #ldt{margin:0;max-width:300px;font:500 16px/1.45 Georgia,serif;color:#f1ece2;transition:opacity .35s}
 #ldt.out{opacity:0}
+
+html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none}
+#ldov{touch-action:none;overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -4950,12 +4953,13 @@ async function facets(m) {
   } catch (_) { m.tags = m.tags || []; m.temas = m.temas || []; }
 }
 let FQ = null; // una sola carga de cola a la vez (si se pide dos veces, comparten la misma)
+let FQMIN = 14;
 const fillQueue = force => FQ || (FQ = fillQueue0(force).finally(() => { FQ = null; }));
 let FG = 0; // generación del feed: un pedido viejo no puede meter films en un feed nuevo (cambio de filtro)
 async function fillQueue0(force) {
   const g0 = FG;
   let T = taste(), mass = tasteMass(T), guard = 0, forced = 0;
-  while ((Q.length < 14 || (force && forced++ < 2)) && guard++ < 8) {
+  while ((Q.length < FQMIN || (force && forced++ < 2)) && guard++ < 8) {
     const FF = fNorm(S.fil);
     if (FF && FF.ci.length && ESTD[FF.ci[0]]) { // círculo con ficha cargada: films parecidos curados (nunca del propio director)
       const cs = estCands(FF.ci[0], FF.y);
@@ -5371,24 +5375,24 @@ const LDTIPS = [
 let LDTI = Math.floor(Math.random() * LDTIPS.length), LDTT = 0;
 function ldTip() { const t = $('#ldt'); if (!t || $('#ldov').hidden) return; if (Date.now() - LDTT < 4500 && t.textContent) return; LDTT = Date.now(); t.classList.add('out'); setTimeout(() => { t.textContent = LDTIPS[LDTI++ % LDTIPS.length]; t.classList.remove('out'); }, 350); }
 setInterval(ldTick, 250); setInterval(ldTip, 600);
-const ldImgs = els => Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all([...els].flatMap(a => [...a.querySelectorAll('img')]).map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })))]);
+const ldFirst = a => ldImgs([a], 1800).then(() => { LDREADY = true; ldTick(); }); // apenas está lista la primera película, se va la pantalla de carga
+const ldImgs = (els, ms) => Promise.race([new Promise(r => setTimeout(r, ms || 4000)), Promise.all([...els].flatMap(a => [...a.querySelectorAll('img')]).map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })))]);
 async function loadMore() {
   if (busy || !ready || !USER || !$('#onb').hidden || Date.now() < (loadMore._cool || 0)) return;
   busy = true; ended = false; setMore('Buscando más películas…');
   const wasEmpty = !main.querySelector('article[data-id]');
   const wt = 0;
   try {
-    await fillQueue(); prefetchQ();
+    FQMIN = wasEmpty ? 6 : 14; await fillQueue(); FQMIN = 14; prefetchQ();
     let added = 0, refills = 0;
     while (added < 5) {
       const m = pickSeenFilm() || pickNext();
       if (!m && refills++ < 2) { await fillQueue(true); continue; } // sólo quedaban films de un director recién mostrado: se piden más
       if (!m) break;
-      markSeen(m.id); addMovie(m); added++; sinceDisc++; SHT++; if (m.bucket === 'seen') SHS++;
+      markSeen(m.id); const _a = addMovie(m); if (!LDREADY && !added) ldFirst(_a); added++; sinceDisc++; SHT++; if (m.bucket === 'seen') SHS++;
     }
     if (wasEmpty && added) main.querySelectorAll('article.itl').forEach(x => { if (!x._done) x.remove(); });
     loadMore._err = false;
-    if (!LDREADY && added) { await ldImgs([...main.querySelectorAll('article[data-id]')].slice(0, 2)); LDREADY = true; ldTick(); }
     document.querySelectorAll('.itl .iw').forEach(n => n.remove());
     save();
     if (sinceDisc >= 12 * (1 + Math.min(S.disc.miss, 3)) && discSession < 4 && ntCur === null) discover();
