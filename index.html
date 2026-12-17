@@ -2809,7 +2809,7 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
     return { total: list.length, encontrados: items.length, conPoster: got.length, falta, sinArticulo: list.length - items.length };
   }
   // Películas clave (Hitchcock, Ford, Capra): su póster nunca puede faltar. Si el camino normal falla, se pide directo la imagen principal de su artículo.
-  const KEYF = [[/^psycho$/i, 1960, 'Psycho (1960 film)'], [/^vertigo$/i, 1958, 'Vertigo (film)'], [/^it'?s a wonderful life$/i, 1946, "It's a Wonderful Life"], [/^the searchers$/i, 1956, 'The Searchers (film)']];
+  const KEYF = [[/^rebecca$/i, 1940, 'Rebecca (1940 film)'], [/^psycho$/i, 1960, 'Psycho (1960 film)'], [/^vertigo$/i, 1958, 'Vertigo (film)'], [/^it'?s a wonderful life$/i, 1946, "It's a Wonderful Life"], [/^the searchers$/i, 1956, 'The Searchers (film)']];
   const keyOf = i => KEYF.find(k => k[0].test(String(i.title || '').trim()) && (!i.year || +i.year === k[1]));
   async function keyPosters(items) {
     for (const i of items) {
@@ -6001,10 +6001,13 @@ $('#n2').onclick = () => { S.pref = { g: pick($('#cg')).map(Number), d: pick($('
 
 /* ---------- listas: watchlist y vistas ---------- */
 /* ---------- Pósters que nunca pueden faltar (Psycho, Vertigo, ¡Qué bello es vivir!, Centauros del desierto) ---------- */
-const KEYF = [[/^psycho$/, 1960, 'Psycho 1960'], [/^vertigo$/, 1958, 'Vertigo 1958'], [/^itsawonderfullife$/, 1946, "It's a Wonderful Life 1946"], [/^thesearchers$/, 1956, 'The Searchers 1956']];
+const KEYF = [[/^rebecca$/, 1940, 'Rebecca 1940'], [/^psycho$/, 1960, 'Psycho 1960'], [/^vertigo$/, 1958, 'Vertigo 1958'], [/^itsawonderfullife$/, 1946, "It's a Wonderful Life 1946"], [/^thesearchers$/, 1956, 'The Searchers 1956']];
+// Pósters fijos de Wikimedia Commons (guardados en la app): se usan siempre; 'a' es una dirección alternativa por si la primera falla.
+const KSEED = {"1960": {"p": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Psycho_(1960)_theatrical_poster_(retouched).jpg/640px-Psycho_(1960)_theatrical_poster_(retouched).jpg", "h": "https://upload.wikimedia.org/wikipedia/commons/7/76/Psycho_(1960)_theatrical_poster_(retouched).jpg", "a": "https://commons.wikimedia.org/wiki/Special:FilePath/Psycho_(1960)_theatrical_poster_(retouched).jpg?width=640"}, "1958": {"p": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Vertigomovie_restoration.jpg/640px-Vertigomovie_restoration.jpg", "h": "https://upload.wikimedia.org/wikipedia/commons/7/75/Vertigomovie_restoration.jpg", "a": "https://commons.wikimedia.org/wiki/Special:FilePath/Vertigomovie_restoration.jpg?width=640"}, "1946": {"p": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/It%27s_a_Wonderful_Life_(1946_poster).jpeg/640px-It%27s_a_Wonderful_Life_(1946_poster).jpeg", "h": "https://upload.wikimedia.org/wikipedia/commons/2/25/It%27s_a_Wonderful_Life_(1946_poster).jpeg", "a": "https://commons.wikimedia.org/wiki/Special:FilePath/It%27s_a_Wonderful_Life_(1946_poster).jpeg?width=640"}, "1956": {"p": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/59/SearchersPoster-BillGold.jpg/640px-SearchersPoster-BillGold.jpg", "h": "https://upload.wikimedia.org/wikipedia/commons/5/59/SearchersPoster-BillGold.jpg", "a": "https://commons.wikimedia.org/wiki/Special:FilePath/SearchersPoster-BillGold.jpg?width=640"}, "1940": {"p": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Rebecca_(1939_poster).jpeg/640px-Rebecca_(1939_poster).jpeg", "h": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Rebecca_(1939_poster).jpeg", "a": "https://commons.wikimedia.org/wiki/Special:FilePath/Rebecca_(1939_poster).jpeg?width=640"}};
 let KP = {}; try { KP = JSON.parse(localStorage.getItem('cine:kp') || '{}') || {}; } catch (_) {}
+for (const y of Object.keys(KSEED)) if (!KP[y] || !KP[y].s) KP[y] = Object.assign({ t: 0, ok: 1, s: 1 }, KSEED[y]);
 const keyOfM = m => m && KEYF.find(k => k[0].test(norm(m.title || m.originalTitle)) && (!m.year || +m.year === k[1]));
-function keyFix(m) { const k = keyOfM(m); if (k && KP[k[1]] && !(m.poster && m.posterHD)) { if (!m.poster) m.poster = KP[k[1]].p; if (!m.posterHD) m.posterHD = KP[k[1]].h; return true; } return false; }
+function keyFix(m) { const k = keyOfM(m); if (!k || !KP[k[1]]) return false; const c = KP[k[1]]; if (m.poster === c.p && m.posterHD === c.h) return false; m.poster = c.p; m.posterHD = c.h; return true; }
 function keyFixAll(o, d) { if (!o || typeof o !== 'object' || (d || 0) > 4) return; if (Array.isArray(o)) { for (const x of o) keyFixAll(x, (d || 0) + 1); return; } if (o.title && keyOfM(o)) keyFix(o); for (const k of ['items', 'films', 'results']) if (o[k]) keyFixAll(o[k], (d || 0) + 1); }
 const imgOk = u => new Promise(r => { if (!u) return r(false); const im = new Image(); im.onload = () => r(im.naturalWidth > 50); im.onerror = () => r(false); im.src = u; });
 let KPBUSY = false;
@@ -6012,12 +6015,15 @@ async function keyWarm() {
   if (KPBUSY) return; KPBUSY = true; let ch = false;
   try {
     for (const k of KEYF) {
-      const c = KP[k[1]]; if (c && c.ok && Date.now() - c.t < 6 * 864e5 && await imgOk(c.p)) continue;
-      try { const r = await api('/api/search?q=' + encodeURIComponent(k[2])), it = (r.items || []).find(x => k[0].test(norm(x.title)) && +x.year === k[1] && (x.poster || x.posterHD)); if (it && await imgOk(it.poster || it.posterHD)) { KP[k[1]] = { p: it.poster || it.posterHD, h: it.posterHD || it.poster, t: Date.now(), ok: 1 }; ch = true; } } catch (_) {}
+      const c = KP[k[1]], sd = KSEED[k[1]]; if (!c || !sd) continue;
+      if (Date.now() - (c.t || 0) < 864e5 && c.good) continue;
+      if (await imgOk(c.p)) { c.good = 1; c.t = Date.now(); ch = true; continue; }
+      if (sd.a && await imgOk(sd.a)) { c.p = sd.a; c.h = sd.a; c.good = 1; c.t = Date.now(); ch = true; continue; }
+      try { const r = await api('/api/search?q=' + encodeURIComponent(k[2])), it = (r.items || []).find(x => k[0].test(norm(x.title)) && +x.year === k[1] && (x.poster || x.posterHD)); if (it && await imgOk(it.poster || it.posterHD)) { c.p = it.poster || it.posterHD; c.h = it.posterHD || it.poster; c.good = 1; c.t = Date.now(); ch = true; } } catch (_) {}
     }
     if (ch) { try { localStorage.setItem('cine:kp', JSON.stringify(KP)); } catch (_) {} }
     // arregla lo ya guardado (vistas, watchlist, resueltas, cola) y lo redibuja
-    let fx = false; for (const grp of [S.vw, S.wl, S.vs && S.vs.res, S.st]) for (const m of Object.values(grp || {})) if (m && m.title && keyOfM(m)) { if (keyFix(m)) fx = true; else { const c = KP[keyOfM(m)[1]]; if (c && m.poster && m.poster !== c.p && !(await imgOk(m.poster))) { m.poster = c.p; m.posterHD = c.h; fx = true; } } }
+    let fx = false; for (const grp of [S.vw, S.wl, S.vs && S.vs.res, S.st]) for (const m of Object.values(grp || {})) if (m && m.title && keyOfM(m) && keyFix(m)) fx = true;
     for (const m of [...F.values(), ...Q]) if (m && keyOfM(m) && keyFix(m)) fx = true;
     if (fx) { save(); if (VIEW === 'acc') renderAcc(); document.querySelectorAll('img[data-kpt]').forEach(x => { x.src = x.dataset.kpt; }); }
   } catch (_) {}
@@ -6417,7 +6423,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 15:25 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 15:45 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
