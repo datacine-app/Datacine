@@ -740,6 +740,9 @@ header #cur{display:none!important}
 #ldov[hidden]{display:none}
 .ldc{display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font:600 14px ui-monospace,Menlo,Consolas,monospace;text-align:center;padding:0 24px}
 .ldc .spin{width:34px;height:34px;border-width:3px}
+
+#ldt{margin:0;max-width:300px;font:500 16px/1.45 Georgia,serif;color:#f1ece2;transition:opacity .35s}
+#ldt.out{opacity:0}
 </style>
 </head>
 <body>
@@ -772,7 +775,7 @@ header #cur{display:none!important}
   <div class="acch"><div id="acct" class="tabs"></div><p id="accd" class="accd"></p></div>
   <div id="accb"></div>
 </section>
-<div id="ldov" hidden><div class="ldc"><i class="spin"></i><b id="ldt">Cargando películas…</b></div></div>
+<div id="ldov" hidden><div class="ldc"><i class="spin"></i><p id="ldt"></p></div></div>
 <main id="feed"></main>
 <div id="more" role="button" tabindex="0"></div>
 <p id="attr" class="fine">Datos e imágenes de Wikipedia y Wikimedia (textos CC BY-SA; los pósters pertenecen a sus titulares). No afiliada a Wikipedia.</p>
@@ -5330,7 +5333,8 @@ function prefetchQ() { // precarga: pósters de las próximas y contexto de las 
 
 /* ~20 % de Descubrir son películas que el usuario ya vio (registradas en Letterboxd o marcadas acá): para revisitar, sin repetir hasta que pasaron todas */
 let SHT = 0, SHS = 0; const SEENSHOWN = new Set();
-function pickSeenFilm() {
+function pickSeenFilm() { try { return pickSeenFilm0(); } catch (_) { return null; } }
+function pickSeenFilm0() {
   const p = Math.max(0, Math.min(.6, .2 + (.2 * SHT - SHS) * .3));
   if (SHT < 3 || Math.random() >= p) return null;
   let pool = vsPoolAll().filter(m => m && m.id != null && m.title && (m.poster || m.posterHD) && !blocked(m) && !F.has(m.id));
@@ -5348,12 +5352,27 @@ function ldTick() {
   if (!has) LDREADY = false;
   const mr = $('#more').getBoundingClientRect(), on = !!USER && VIEW === 'scroll' && $('#onb').hidden && (!LDREADY || (busy && mr.top < innerHeight - 40));
   if (el.hidden === on) { el.hidden = !on; document.body.classList.toggle('ldon', on); }
-  if (on) $('#ldt').textContent = !LDREADY && !busy && ended ? 'No hay películas para mostrar con tus filtros' : (loadMore._err ? 'Reintentando…' : 'Cargando películas…');
+  if (on && !$('#ldt').textContent) ldTip();
 }
-setInterval(ldTick, 250);
+const LDTIPS = [
+  'Tocá el nombre de un director para ver su biografía, sus citas y sus películas más importantes.',
+  'Con «Quiero verla» guardás una película en tu Watchlist, dentro de Cuenta.',
+  'Importá tu Letterboxd desde Cuenta: las recomendaciones se arman con lo que ya viste.',
+  'En Duelos elegís entre películas y armás tu propio ranking. Cuanto más jugás, mejor te conoce la app.',
+  'Los torneos especiales de Duelos usan solo películas que ya viste, de un director o de una época.',
+  '«Elegir por», arriba a la izquierda, filtra Descubrir por tema, época o país.',
+  '«Buscar», arriba a la derecha, encuentra cualquier película o director.',
+  'En Mi top ves tus 10 directores y tus 10 películas favoritas según tus duelos.',
+  'Más o menos una de cada cinco películas de Descubrir es una que ya viste, para volver a verla.',
+  'Cada ficha trae contexto: por qué la película importa y cómo se relaciona con su director.',
+  'Deslizá hacia la derecha para cerrar el panel de un director.'
+];
+let LDTI = Math.floor(Math.random() * LDTIPS.length), LDTT = 0;
+function ldTip() { const t = $('#ldt'); if (!t || $('#ldov').hidden) return; if (Date.now() - LDTT < 4500 && t.textContent) return; LDTT = Date.now(); t.classList.add('out'); setTimeout(() => { t.textContent = LDTIPS[LDTI++ % LDTIPS.length]; t.classList.remove('out'); }, 350); }
+setInterval(ldTick, 250); setInterval(ldTip, 600);
 const ldImgs = els => Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all([...els].flatMap(a => [...a.querySelectorAll('img')]).map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })))]);
 async function loadMore() {
-  if (busy || !ready || !USER || !$('#onb').hidden) return;
+  if (busy || !ready || !USER || !$('#onb').hidden || Date.now() < (loadMore._cool || 0)) return;
   busy = true; ended = false; setMore('Buscando más películas…');
   const wasEmpty = !main.querySelector('article[data-id]');
   const wt = 0;
@@ -5375,7 +5394,7 @@ async function loadMore() {
     setMore(added ? '' : 'No encontré más films nuevos con tus filtros. Probá cambiar géneros o directores en Cuenta → Ajustes.');
     if (Q.length < 12) setTimeout(() => { if (!busy && USER) fillQueue().catch(() => {}); }, 400); // precarga del próximo lote
     ended = !added;
-  } catch (_) { loadMore._err = true; setMore('Reintentando…'); }
+  } catch (e) { loadMore._err = true; loadMore._cool = Date.now() + 3500; window.__lmErr = String(e && e.message || e); setMore(''); }
   finally { busy = false; clearTimeout(wt); document.querySelectorAll('.itl .iw').forEach(n => n.remove()); }
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting && !ended) loadMore(); }, { rootMargin: '2400px' }).observe($('#more'));
@@ -6608,10 +6627,10 @@ async function vsResolveAll() {
   try {
     let fails = 0;
     while (USER === u && vsPend()) {
-      while (VSRES) await new Promise(r => setTimeout(r, 400));
-      const before = vsPend(); await vsResolve(10); vsProg(); vsRetry();
+      while (VSRES || (VIEW !== 'vs' && (busy || !LDREADY || Q.length < 4))) await new Promise(r => setTimeout(r, 500));
+      const before = vsPend(); await vsResolve(VIEW === 'vs' ? 10 : 3); vsProg(); vsRetry();
       if (vsPend() >= before) { if (++fails >= 4) break; await new Promise(r => setTimeout(r, 2500)); } else fails = 0;
-      await new Promise(r => setTimeout(r, 150));
+      await new Promise(r => setTimeout(r, VIEW === 'vs' ? 150 : 1200));
     }
   } catch (_) {}
   VSALL = false; vsProg(); vsRetry();
