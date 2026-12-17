@@ -6167,7 +6167,7 @@ const bnorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u03
 function bibFilm(m) { // notas de la biblioteca que tocan a esta película: por título, director, corriente o varios temas en común
   const B = window.BIBLIO; if (!B || !(B.notas || []).length) return '';
   const T = new Set([m.title, m.sub].filter(Boolean).map(bnorm)), D = new Set((m.directors || []).map(bnorm)), th = new Set((m.temas || []).map(t => String(t.id).replace(/^th:/, ''))), tg = (m.tags || []).map(t => bnorm(t.n)).filter(Boolean);
-  const F = Object.fromEntries((B.fuentes || []).map(f => [f.id, f])), cite = x => { const f = F[x.fuente]; return f ? `${f.autor.split(' ').pop()}, ${f.anio}${x.pag ? ', p. ' + x.pag : ''}` : ''; };
+  const F = Object.fromEntries((B.fuentes || []).map(f => [f.id, f])), cite = x => { const f = F[x.fuente]; return f ? `${f.autor}${x.pag ? ', p. ' + x.pag : ''}` : ''; };
   const sc = x => { let s = 0, why = ''; if ((x.films || []).some(f => T.has(bnorm(f)))) { s += 6; why = 'habla de esta película'; } if ((x.directores || []).length <= 2 && (x.directores || []).some(y => D.has(bnorm(y)) && bnorm(x.texto).slice(0, 140).includes(y.split(' ').pop().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) { s += 4; why = why || 'habla de su director'; } const mv = (x.movimientos || []).concat(x.claves || []).some(k => k.length > 3 && tg.some(t => t.includes(bnorm(k)) || bnorm(k).includes(t))); if (mv) { s += 3; why = why || 'trata su corriente o su recurso'; } const n = (x.temas || []).filter(t => th.has(t)).length; if (n >= 2) { s += n; why = why || 'comparte temas con ella'; } return [s, why]; };
   const hits = (B.notas || []).map(x => [x, ...sc(x)]).filter(r => r[1] >= 4).sort((a, b) => b[1] - a[1]).slice(0, 2); // solo si habla de esta película o de su director
   if (!hits.length) return '';
@@ -6175,7 +6175,7 @@ function bibFilm(m) { // notas de la biblioteca que tocan a esta película: por 
 }
 function bibHtml(d) { // solo notas que nombran a este director; sin encabezado, como un dato más de su ficha
   const B = window.BIBLIO; if (!B || !(B.notas || []).length || d.tipo !== 'autor') return '';
-  const au = bnorm(d.nombre), F = Object.fromEntries((B.fuentes || []).map(f => [f.id, f])), cite = x => { const f = F[x.fuente]; return f ? `${f.autor.split(' ').pop()}, ${f.anio}${x.pag ? ', p. ' + x.pag : ''}` : ''; };
+  const au = bnorm(d.nombre), F = Object.fromEntries((B.fuentes || []).map(f => [f.id, f])), cite = x => { const f = F[x.fuente]; return f ? `${f.autor}${x.pag ? ', p. ' + x.pag : ''}` : ''; };
   const ns = (B.notas || []).filter(x => (x.directores || []).length <= 2 && (x.directores || []).some(y => bnorm(y) === au) && bnorm(x.texto).slice(0, 140).includes(bnorm(d.nombre).split(' ').pop())).slice(0, 2); // notas enfocadas en él, no listas de varios directores
   return ns.map(x => `<p class="syn">${glLink(esc(x.texto), 3)} <span class="cite">(${esc(cite(x))})</span></p>`).join('');
 }
