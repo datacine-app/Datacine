@@ -722,6 +722,15 @@ header #cur{display:none!important}
 .acccsv{font-size:12px;color:var(--tx)}.acccsv summary{cursor:pointer;text-align:center}.acccsv .row{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .acch{margin-top:2px}
 .accimpb{background:#e8b04a!important;color:#14181c!important;border-color:#e8b04a!important}
+
+/* Tabs de Cuenta: minimalistas, solo texto */
+#acct{display:flex!important;gap:0!important;border-bottom:1px solid var(--ln);overflow-x:auto;scrollbar-width:none}
+#acct::-webkit-scrollbar{display:none}
+#acct .at{flex:1 1 0;flex-direction:row;justify-content:center;gap:5px;background:transparent!important;border:0;border-bottom:2px solid transparent;border-radius:0;padding:12px 4px;margin-bottom:-1px;font:600 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:none;color:var(--tx);animation:none}
+#acct .at.on{color:#e8b04a;border-bottom-color:#e8b04a}
+#acct .at em{position:static;background:transparent;color:inherit;opacity:.6;padding:0;font-size:10px}
+#acct .at.on em{background:transparent;opacity:.9}
+.acch{margin-top:0}.accd{margin:10px 16px 8px;font-size:12.5px;color:var(--tx)}
 </style>
 </head>
 <body>
@@ -5699,7 +5708,7 @@ $('#bar').addEventListener('click', e => {
   // "Descubrir cine" siempre trae películas nuevas
   if (b.dataset.v === 'scroll') { S.n = Math.floor(Math.random() * 600); S.fil = { th: [], y: [], c: [], ci: [] }; FREL = 0; resetFeed(); }
 });
-const TABS = [['top', '★', 'Mi top', 'Tus 10 directores y tus 10 películas favoritas, según tu tabla de Duelos.'], ['wl', '🔖', 'Watchlist', 'Películas que guardaste con “Quiero verla” en Descubrir cine.'], ['vw', '👁', 'Vistas', 'Todo lo que ya viste, con tu puntaje.'], ['bib', '📚', 'Biblioteca', 'Libros y PDF que cargaste: notas, citas y glosario con su fuente y página.']];
+const TABS = [['top', '', 'Mi top', 'Tus 10 directores y tus 10 películas favoritas, según tu tabla de Duelos.'], ['wl', '', 'Watchlist', 'Películas que guardaste con “Quiero verla” en Descubrir cine.'], ['vw', '', 'Vistas', 'Todo lo que ya viste, con tu puntaje.'], ['bib', '', 'Biblioteca', 'Solo tus libros y fuentes guardadas, con sus notas y citas.']];
 const LINKS = [
   ['TierMaker · películas', 'Armá tier lists con plantillas de cine', 'https://tiermaker.com/categories/movies'],
   ['TierMaker · directores', 'Ordená directores en una tier list', 'https://tiermaker.com/create/best-film-directors-58793'],
@@ -5969,7 +5978,7 @@ function renderAcc() {
   { const v = Object.values(S.lb || {}), n = f => v.filter(f).length; $('#accst').textContent = v.length ? `${n(e => e.w)} vistas · ${n(e => e.r)} con puntaje · ${n(e => e.wl)} en watchlist` : 'Todavía no importaste tu Letterboxd'; }
   const cnt = { wl: Object.keys(S.wl || {}).length, vw: Object.keys(S.vw || {}).length };
   const _y = scrollY, _same = renderAcc._t === ATAB; renderAcc._t = ATAB;
-  const _th = TABS.map(([k, ic, l]) => `<button class="at ${k === ATAB ? 'on' : ''}" data-at="${k}" style="--i:${TABS.findIndex(t => t[0] === k)}"><i>${ic}</i><span>${l}</span>${cnt[k] ? '<em>' + cnt[k] + '</em>' : ''}</button>`).join('');
+  const _th = TABS.map(([k, ic, l]) => `<button class="at ${k === ATAB ? 'on' : ''}" data-at="${k}" style="--i:${TABS.findIndex(t => t[0] === k)}"><span>${l}</span>${cnt[k] ? '<em>' + cnt[k] + '</em>' : ''}</button>`).join('');
   { const t = $('#acct'); if (t.dataset.h !== _th) { t.innerHTML = _th; t.dataset.h = _th; } }
   $('#accd').textContent = (TABS.find(t => t[0] === ATAB) || [])[3] || '';
   const box = $('#accb'); box.classList.toggle('noanim', _same);
