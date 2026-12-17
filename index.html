@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://itunes.apple.com; style-src 'unsafe-inline'; img-src https://upload.wikimedia.org https://i.ytimg.com https://*.mzstatic.com data:; media-src https://upload.wikimedia.org https://audio-ssl.itunes.apple.com https://*.mzstatic.com; connect-src https://itunes.apple.com https://en.wikipedia.org https://es.wikipedia.org https://fr.wikipedia.org https://it.wikipedia.org https://de.wikipedia.org https://pt.wikipedia.org https://commons.wikimedia.org https://www.wikidata.org https://en.wikiquote.org https://api.openalex.org https://openlibrary.org https://query.wikidata.org https://archive.org https://doaj.org https://api.semanticscholar.org https://api.crossref.org https://api.mymemory.translated.net https://api.archives-ouvertes.fr https://zenodo.org https://lingva.ml; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://upload.wikimedia.org https://i.ytimg.com data:; connect-src https://en.wikipedia.org https://es.wikipedia.org https://fr.wikipedia.org https://it.wikipedia.org https://de.wikipedia.org https://pt.wikipedia.org https://commons.wikimedia.org https://www.wikidata.org https://en.wikiquote.org https://api.openalex.org https://openlibrary.org https://query.wikidata.org https://archive.org https://doaj.org https://api.semanticscholar.org https://api.crossref.org https://api.mymemory.translated.net https://api.archives-ouvertes.fr https://zenodo.org https://lingva.ml; base-uri 'none'; form-action 'none'">
 <title>Films</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14181c">
@@ -645,24 +645,8 @@ body.itlock{overflow:hidden}
 .bgl.soft{filter:blur(22px) saturate(.9) brightness(.45);transform:scale(1.2)}
 
 /* música de fondo */
-#mus{position:fixed;right:10px;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:28;display:flex;align-items:center;gap:2px;max-width:calc(100vw - 20px);background:rgba(12,14,16,.86);border:1px solid var(--ln);border-radius:20px;backdrop-filter:blur(6px)}
-#mus .mb{border:0;background:none;color:#e8b04a;width:36px;height:36px;font:700 14px system-ui;cursor:pointer;border-radius:50%}
-#mus .mt{font:600 11px system-ui;color:#cfd8de;max-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;transition:max-width .4s}
-#mus.pl .mt{max-width:46vw;padding:0 4px}
-#mus .mn{display:none}#mus.on .mn{display:block}
-#mus:not(.on) .mb i{opacity:.5}
-body.itlock #mus{display:none}
 
 /* radio: franja sobre la barra inferior con el póster y la película que suena */
-#mus .mi{display:none}
-body.musbar #mus{left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));max-width:none;border-radius:0;border-width:1px 0 0;padding:6px 10px;gap:10px;background:linear-gradient(90deg,rgba(10,12,14,.96),rgba(18,22,26,.96))}
-#mus .mp{display:none;width:34px;height:51px;object-fit:cover;border-radius:3px;box-shadow:0 2px 10px rgba(0,0,0,.6)}
-body.musbar #mus .mp:not([hidden]){display:block}
-body.musbar #mus .mi{display:flex;flex-direction:column;flex:1;min-width:0}
-#mus .mi small{font:700 9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;color:#e8b04a}
-#mus .mi b{font:600 13px/1.25 system-ui;color:#eef3f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mus.pl .mi small::before{content:"● ";animation:synp 1.6s ease-in-out infinite}
-body.musbar main{padding-bottom:72px}
 /* paso de un film a otro más marcado */
 html{scroll-snap-type:y proximity}
 main article{scroll-snap-align:start;scroll-margin-top:56px}
@@ -674,8 +658,8 @@ main article+article{border-bottom:0;border-top:0;position:relative}
 /* ---------- panel del director: todo se corre a la izquierda y entra desde la derecha ---------- */
 :root{--dpw:min(100vw,560px)}
 @media (max-width:700px){:root{--dpw:80vw}}
-body.dpo>*:not(#dpan):not(#dpl):not(#mus):not(script):not(style):not(#tsh):not(#dsh),body.dpc>*:not(#dpan):not(#dpl):not(#mus):not(script):not(style):not(#tsh):not(#dsh){transition:transform .42s cubic-bezier(.22,.8,.2,1),opacity .42s}
-body.dpo>*:not(#dpan):not(#dpl):not(#mus):not(script):not(style):not(#tsh):not(#dsh){transform:translateX(calc(-1 * var(--dpw)));opacity:.35;pointer-events:none}
+body.dpo>*:not(#dpan):not(#dpl):not(script):not(style):not(#tsh):not(#dsh),body.dpc>*:not(#dpan):not(#dpl):not(script):not(style):not(#tsh):not(#dsh){transition:transform .42s cubic-bezier(.22,.8,.2,1),opacity .42s}
+body.dpo>*:not(#dpan):not(#dpl):not(script):not(style):not(#tsh):not(#dsh){transform:translateX(calc(-1 * var(--dpw)));opacity:.35;pointer-events:none}
 html.dpo,html.dpo body{overflow:hidden}
 #dpan{position:fixed;top:0;right:0;bottom:0;width:var(--dpw);z-index:35;background:var(--bg);transform:translateX(105%);transition:transform .42s cubic-bezier(.22,.8,.2,1);display:flex;flex-direction:column;box-shadow:-18px 0 40px rgba(0,0,0,.55);visibility:hidden}
 body.dpo #dpan{transform:none;visibility:visible}
@@ -691,7 +675,6 @@ body.dpo #dpan{transform:none;visibility:visible}
 .dfl li>img,.dfl li>i{width:72px;height:108px;object-fit:cover;border-radius:3px;background:var(--pn);display:block}
 .dfl li span{color:#fff;font-size:14px;line-height:1.25}.dfl li small{display:block;color:var(--tx);font-size:11px;margin-top:2px}
 @media (prefers-reduced-motion:reduce){#dpan,body>*{transition:none!important}}
-body.dpo #mus{z-index:36;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important}
 
 /* proyección a la izquierda del panel: pósters y fotos que suben despacio */
 #dpl{position:fixed;top:0;bottom:0;left:0;right:var(--dpw);z-index:34;background:#0b0d10;overflow:hidden;display:flex;gap:6px;padding:0 6px;visibility:hidden;opacity:0;transition:opacity .5s .25s}
@@ -725,7 +708,6 @@ header #cur{display:none!important}
 .dun{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:start;padding:10px 0}
 .dun>img,.dun>i{width:110px;height:165px;object-fit:cover;border-radius:4px;background:var(--pn)}
 .dun small{display:block;color:var(--tx);font-size:12px;margin-top:3px}.dun p{margin:8px 0 0;color:#e8b04a;font-size:12.5px;line-height:1.35}
-#mus .ml{font:700 10px ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:.06em;color:#e8b04a;text-decoration:none;padding:8px 6px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -3954,19 +3936,6 @@ header #cur{display:none!important}
     }
     return { image: cl('P18').filter(v => typeof v === 'string'), born: born ? (String(born).match(/\d{4}/) || [])[0] : null, infl };
   }
-  // Muestras de audio (en Wikipedia) del tema de una película: archivos de 30 s o menos, con el nombre del film en el título
-  async function filmAudio(title, year) {
-    const nn = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-    const ws = nn(title).split(' ').filter(x => x.length > 2 && !/^(the|and|des|las|los|del|une|que)$/.test(x)); if (!ws.length) return null;
-    for (const q of ['filetype:audio ' + title + ' theme', 'filetype:audio ' + title + ' film score', 'filetype:audio "' + title + '"']) {
-      try {
-        const r = await wget({ generator: 'search', gsrsearch: q, gsrnamespace: '6', gsrlimit: '12', prop: 'imageinfo', iiprop: 'url|mime|size' });
-        const c = (r.query.pages || []).map(infoOf).filter(x => x.i && /^(audio|application)\/(ogg|mpeg|mp3|flac|wav|x-wav)/.test(x.i.mime || '') && /^https:\/\/upload\.wikimedia\.org\//.test(x.i.url || '') && !/pronunc|interview|speech|^file:(ll|en-|de-|fr-|es-)|lingua|spoken|reading|voice|trailer|clip|dialog|scene|quote|radio|excerpt|promo|tv spot|sound effect|sfx|ad\b/i.test(x.t) && /theme|score|soundtrack|main title|overture|suite|march|waltz|prelude|opening|love|song|music|cue/i.test(x.t) && ws.every(w => nn(x.t).includes(w)));
-        if (c.length) { const x = c[0]; return { url: x.i.url, nota: x.t.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' ').slice(0, 60) }; }
-      } catch (_) {}
-    }
-    return null;
-  }
   // Foto del director: una consulta liviana (la ficha completa tiene muchas partes y si una falla se pierde la foto)
   async function dirPhoto(name) {
     const okImg = u => u && /^https:\/\/upload\.wikimedia\.org\//.test(u) && !/logo|signature|autograph|flag|\.svg/i.test(u);
@@ -4110,7 +4079,6 @@ header #cur{display:none!important}
       if (path.startsWith('/api/movie/')) { const id = +path.split('/').pop(); if (!id) return bad(400, 'id'); const k = 'd' + id; if (!memo.has(k)) memo.set(k, details(id)); return ok(await memo.get(k).catch(e => { memo.delete(k); throw e; })); }
       if (path === '/api/dirfilms') { const n = (qs.get('name') || '').trim(); if (!/^[\p{L}\p{M} .'’-]{2,60}$/u.test(n)) return bad(400, 'nombre'); const k = 'f:' + n.toLowerCase(); if (!memo.has(k)) memo.set(k, dirFilmography(n)); return ok(await memo.get(k).catch(e => { memo.delete(k); throw e; })); }
       if (path === '/api/dirphoto') { const n = (qs.get('name') || '').trim(); if (!/^[\p{L}\p{M} .'’-]{2,60}$/u.test(n)) return bad(400, 'nombre'); const k = 'dp:' + n.toLowerCase(); if (!memo.has(k)) memo.set(k, dirPhoto(n)); return ok(await memo.get(k).catch(e => { memo.delete(k); throw e; })); }
-      if (path === '/api/audio') { const t = (qs.get('q') || '').trim().slice(0, 90); if (t.length < 2) return bad(400, 'q'); const k = 'au:' + t.toLowerCase(); if (!memo.has(k)) memo.set(k, filmAudio(t, qs.get('y'))); return ok(await memo.get(k).catch(e => { memo.delete(k); throw e; })); }
       if (path === '/api/cinemas') { if (!memo.has('cinemas')) memo.set('cinemas', cinemaPhotos()); return ok(await memo.get('cinemas').catch(e => { memo.delete('cinemas'); throw e; })); }
       if (path === '/api/facets') { const id = +qs.get('id'), yr = (qs.get('y') || '').match(/^\d{4}$/) ? qs.get('y') : null; if (!id) return bad(400, 'id'); const k = 'f' + id; if (!memo.has(k)) memo.set(k, facets(id, yr)); return ok(await memo.get(k).catch(e => { memo.delete(k); throw e; })); }
       if (path === '/api/torneo') { const k = (qs.get('k') || '').toLowerCase(); if (!CURADOS[k]) return bad(400, 'k'); const it = await curados(k); return ok({ items: it }); }
@@ -5701,7 +5669,6 @@ async function ensurePosters(ms, lbs) {
 let VIEW = 'scroll', ATAB = 'top', LIM = { wl: 15, vw: 15 };
 function setView(v) {
   noSkip();
-  window.musKick && setTimeout(window.musKick, 50);
   VIEW = v; $('#flt').hidden = v !== 'scroll'; $('#acc').hidden = v !== 'acc'; $('#vsv').hidden = v !== 'vs'; if (v === 'vs') vsOpen();
   document.querySelectorAll('#bar [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (v === 'acc') { dotOn = false; $('#wlc').hidden = true; renderAcc(); } else if (v !== 'vs') onScroll();
@@ -6958,110 +6925,6 @@ $('#more').addEventListener('keydown', e => { if (e.key === 'Enter') { ended = f
 })();
 
 
-/* ---------- música de fondo, estilo radio ----------
-   Los temas salen de las muestras de audio de Wikipedia (sin clave ni descargas); si no hay, de las vistas previas de iTunes.
-   El 90 % de los temas son de películas que el usuario tiene registradas (Letterboxd o "Vistas"); el 10 % restante, clásicos del cine. */
-const MUSC = [['Star Wars',1977],['Jaws',1975],['E.T. the Extra-Terrestrial',1982],['Schindler\'s List',1993],['The Godfather',1972],['La Strada',1954],['Once Upon a Time in the West',1968],['The Good, the Bad and the Ugly',1966],['Cinema Paradiso',1988],['The Mission',1986],['Psycho',1960],['Vertigo',1958],['Taxi Driver',1976],['2001: A Space Odyssey',1968],['Blade Runner',1982],['Chariots of Fire',1981],['Amélie',2001],['Lawrence of Arabia',1962],['Doctor Zhivago',1965],['The Third Man',1949],['Breakfast at Tiffany\'s',1961],['The Pink Panther',1963],['Gladiator',2000],['Inception',2010],['Interstellar',2014],['The Lion King',1994],['Titanic',1997],['Braveheart',1995],['Edward Scissorhands',1990],['Rocky',1976],['Chinatown',1974],['Spirited Away',2001],['My Neighbor Totoro',1988],['In the Mood for Love',2000],['Il Postino',1994],['Life Is Beautiful',1997],['The Umbrellas of Cherbourg',1964],['Apocalypse Now',1979],['Raiders of the Lost Ark',1981],['Back to the Future',1985],['Psycho',1960],['Ennio Morricone',0],['Pulp Fiction',1994],['Drive',2011],['Black Swan',2010],['The Social Network',2010],['Requiem for a Dream',2000],['Trainspotting',1996],['Jurassic Park',1993],['The Shining',1980],['Halloween',1978],['Amadeus',1984],['A Clockwork Orange',1971],['Mulholland Drive',2001],['Twin Peaks',1992],['Akira',1988],['Princess Mononoke',1997],['Howl\'s Moving Castle',2004],['Kill Bill',2003],['Goodfellas',1990],['The Dark Knight',2008],['Joker',2019],['Dune',2021],['Arrival',2016],['Blade Runner 2049',2017],['Moonlight',2016],['La La Land',2016],['Parasite',2019],['The Grand Budapest Hotel',2014],['Out of Africa',1985],['The Piano',1993],['Philadelphia',1993],['The Untouchables',1987],['Cinema Paradiso',1988],['8½',1963],['Amarcord',1973],['Nights of Cabiria',1957],['Solaris',1972],['Stalker',1979],['Paris, Texas',1984],['Wings of Desire',1987],['Betty Blue',1986],['Léon: The Professional',1994]].filter(x => x[1]);
-const MP = { on: localStorage.getItem('cine:mus') !== '0', a: new Audio(), cur: null, hist: [], busy: false, started: false, fade: 0 };
-MP.a.preload = 'auto'; MP.a.volume = 0;
-const MVOL = .4, MPO = (() => { try { return JSON.parse(localStorage.getItem('cine:mpo') || '{}') || {}; } catch (_) { return {}; } })();
-const musEl = document.createElement('div'); musEl.id = 'mus';
-musEl.innerHTML = '<img class="mp" alt="" hidden><div class="mi"><small>Radio del cine</small><b></b></div><a class="mb ml" hidden target="_blank" rel="noopener" aria-label="Escuchar el tema completo">completo ↗</a><button class="mb" data-mus="t" aria-label="Música de fondo"><i>♪</i></button><button class="mb mn" data-mus="n" aria-label="Otro tema">⏭</button>';
-document.body.appendChild(musEl);
-const musUi = () => {
-  const pl = MP.on && !MP.a.paused; musEl.classList.toggle('on', MP.on); musEl.classList.toggle('pl', pl); document.body.classList.toggle('musbar', MP.on);
-  const im = musEl.querySelector('.mp'); if (MP.cur && MP.cur.poster) { if (im.getAttribute('src') !== MP.cur.poster) im.src = MP.cur.poster; im.hidden = false; } else im.hidden = true;
-  musEl.querySelector('small').textContent = MP.err ? 'Radio del cine' : (pl ? 'Ahora suena · soundtrack original' : (MP.on ? 'En pausa' : 'Radio apagada'));
-  musEl.querySelector('b').textContent = MP.err || (MP.cur ? MP.cur.t : (MP.busy ? 'Buscando un tema…' : ''));
-  { const ml = musEl.querySelector('.ml'), u = MP.cur && MP.cur.link; if (u && /^https:\/\//.test(u)) { ml.href = u; ml.hidden = false; } else ml.hidden = true; }
-  musEl.querySelector('[data-mus=t] i').textContent = pl ? '❚❚' : '♪';
-};
-const musFade = (to, ms, done) => { clearInterval(MP.fade); const a = MP.a, from = a.volume, t0 = Date.now(); MP.fade = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(MP.fade); done && done(); } }, 40); };
-const loggedFilms = () => { const o = new Map(); for (const e of Object.values(S.lb || {})) if (e && e.w && e.n && e.y) o.set(bnorm(e.n) + e.y, { t: e.n, y: e.y, r: e.r || 0 }); for (const f of Object.values(S.vw || {})) if (f && f.title) o.set(bnorm(f.title) + (f.year || ''), { t: f.title, y: +f.year || 0, r: 0, poster: f.poster }); return [...o.values()]; };
-const musWords = t => bnorm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2);
-async function musPoster(f) {
-  if (f.poster && okUrl(f.poster)) return f.poster; const k = bnorm(f.t) + (f.y || ''); if (MPO[k] !== undefined) return MPO[k];
-  let u = ''; try { const r = await api('/api/search?q=' + encodeURIComponent(f.t + (f.y ? ' ' + f.y : ''))); const it = (r.items || []).find(x => x.poster && okUrl(x.poster) && musWords(x.title).some(w => musWords(f.t).includes(w))); u = it ? it.poster : ''; } catch (_) {}
-  MPO[k] = u; try { localStorage.setItem('cine:mpo', JSON.stringify(MPO)); } catch (_) {} return u;
-}
-const jsonp = url => new Promise((res, rej) => { // iTunes responde en JSONP: sirve desde un archivo local, sin CORS ni clave
-  const cb = '_j' + Date.now() + Math.floor(Math.random() * 1e6), sc = document.createElement('script');
-  const end = () => { clearTimeout(to); delete window[cb]; sc.remove(); }, to = setTimeout(() => { end(); rej(new Error('t')); }, 9000);
-  window[cb] = d => { end(); res(d); }; sc.onerror = () => { end(); rej(new Error('e')); };
-  sc.src = url + '&callback=' + cb; document.head.appendChild(sc);
-});
-const MBAD = /tribute|karaoke|cover|lullaby|made famous|in the style|vitamin|rendition|workout|originally performed|inspired by|as made|sing[- ]?along|for kids|piano version|8[- ]?bit|remix|dialogue|speech|trailer|interview|audiobook|podcast|story/i;
-const MSTOP = /^(the|and|for|with|from|las|los|del|une|que|der|die|das)$/;
-async function musItunes(f) { // soundtrack real: álbum de banda sonora original cuyo nombre contiene el título; se descartan covers, tributos y diálogos
-  const ws = musWords(f.t).filter(w => !MSTOP.test(w)); if (!ws.length) return null;
-  const seen = new Map();
-  for (const term of [f.t + ' original motion picture soundtrack', f.t + ' score']) {
-    let r = null; try { r = await jsonp('https://itunes.apple.com/search?term=' + encodeURIComponent(term) + '&media=music&entity=song&limit=40'); } catch (_) { continue; }
-    for (const x of (r && r.results) || []) if (x.previewUrl && /^https:\/\//.test(x.previewUrl)) seen.set(x.trackId || x.previewUrl, x);
-  }
-  const cand = [];
-  for (const x of seen.values()) {
-    const col = String(x.collectionName || ''), trk = String(x.trackName || ''), all = bnorm(col + ' ' + trk), g = String(x.primaryGenreName || '');
-    if (MBAD.test(col + ' ' + trk + ' ' + x.artistName)) continue;
-    if (!ws.every(w => all.includes(w))) continue;
-    const ost = /original (motion picture |film |movie )?(soundtrack|score|music)|music from the (motion picture|film)|motion picture (soundtrack|score)|\bo\.?s\.?t\b|banda sonora original|bande originale du film/i.test(col), gen = /soundtrack|score/i.test(g);
-    if (!ost) continue; // verificado = el álbum se declara banda sonora/partitura original de la película
-    const ry = +String(x.releaseDate || '').slice(0, 4); if (f.y && ry && ry < f.y - 1) continue; // una canción anterior a la película no es su banda sonora
-    let sc = (ost ? 3 : 0) + (gen ? 2 : 0) + (/original (motion picture )?(soundtrack|score)/i.test(col) ? 2 : 0) + (/main title|theme|overture|prelude|opening|titles|suite|love/i.test(trk) ? 2 : 0) + (ws.every(w => bnorm(col).includes(w)) ? 2 : 0) + (x.trackNumber && x.trackNumber <= 3 ? 1 : 0);
-    cand.push({ x, sc: sc + Math.random() * 1.5 });
-  }
-  cand.sort((a, b) => b.sc - a.sc);
-  const hit = cand[0] && cand[0].x; return hit ? { u: hit.previewUrl, t: hit.trackName + ' · ' + (hit.artistName || ''), art: (hit.artworkUrl100 || '').replace('100x100', '300x300'), link: hit.trackViewUrl || hit.collectionViewUrl || '' } : null;
-}
-async function musFind(f) {
-  try { const r = await musItunes(f); if (r) return { u: r.u, t: f.t + ' · ' + r.t.split(' · ')[0] + (r.t.split(' · ')[1] ? ' — ' + r.t.split(' · ')[1] : ''), art: r.art, link: r.link }; } catch (_) {}
-  return null;
-}
-async function musNext(auto) {
-  if (MP.busy) return; MP.busy = true; MP.err = ''; MP.hold = false; musUi();
-  try {
-    const L = loggedFilms().filter(f => !MP.hist.includes(bnorm(f.t))), C = MUSC.filter(f => !MP.hist.includes(bnorm(f[0]))).map(f => ({ t: f[0], y: f[1] }));
-    let ok = false;
-    for (let k = 0; k < 20 && !ok; k++) {
-      const useLog = L.length && (Math.random() < .5 || !C.length), pool = useLog ? L : C; if (!pool.length) break;
-      const f = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], it = typeof f === 'string' ? { t: f, y: 0 } : f;
-      if (useLog) { const j = L.indexOf(f); if (j >= 0) L.splice(j, 1); } else { const j = C.indexOf(f); if (j >= 0) C.splice(j, 1); }
-      MP.hist.push(bnorm(it.t)); if (MP.hist.length > 80) MP.hist.shift();
-      const r = await musFind(it); if (!r) continue;
-      MP.cur = { t: r.t, poster: r.art || '', film: it.t, link: r.link || '' }; musPoster(it).then(u => { if (MP.cur && MP.cur.film === it.t && u) { MP.cur.poster = u; musUi(); } });
-      MP.a.src = r.u; MP.a.volume = 0;
-      try { await MP.a.play(); musFade(MVOL, 1200); ok = true; } catch (e) { if (e && e.name === 'NotAllowedError') { MP.err = 'Tocá ♪ para que suene'; ok = true; } }
-    }
-    if (!ok) MP.err = 'No encontré temas por ahora';
-  } finally { MP.busy = false; musUi(); }
-}
-MP.a.addEventListener('ended', () => { if (MP.on) musNext(true); });
-MP.a.addEventListener('error', () => { if (MP.on && MP.cur) { MP.err = ''; musNext(true); } });
-MP.a.addEventListener('timeupdate', () => { const a = MP.a; if (a.duration && a.duration - a.currentTime < 1.2 && a.volume > .02 && !MP.fade2) { MP.fade2 = 1; musFade(0, 1100, () => { MP.fade2 = 0; }); } });
-MP.a.addEventListener('play', musUi); MP.a.addEventListener('pause', musUi);
-/* La radio sigue sonando al cambiar de sección o de app; si el sistema la frena, se retoma sola al volver (o con el próximo toque). Solo la pausa el usuario con ❚❚. */
-window.musKick = () => {
-  if (!MP.on || !MP.started || MP.hold || MP.busy) return;
-  if (!MP.cur) { musNext(true); return; }
-  if (MP.a.paused) MP.a.play().then(() => { MP.err = ''; musFade(MVOL, 700); musUi(); }).catch(e => { if (e && e.name === 'NotAllowedError') { MP.err = 'Tocá ♪ para que suene'; musUi(); } else musNext(true); });
-  else if (MP.a.volume < .05 && !MP.fade2) musFade(MVOL, 600);
-};
-document.addEventListener('visibilitychange', () => { if (!document.hidden) musKick(); });
-addEventListener('pageshow', () => musKick()); addEventListener('focus', () => musKick());
-addEventListener('pointerdown', () => { if (MP.a.paused && MP.err) musKick(); }, { passive: true });
-setInterval(() => { if (!document.hidden) musKick(); }, 4000);
-const musFirst = () => { if (MP.started) return; MP.started = true; if (MP.on) musNext(true); };
-addEventListener('pointerdown', musFirst, { once: true, passive: true }); addEventListener('touchend', musFirst, { once: true, passive: true });
-musEl.addEventListener('click', e => {
-  const b = e.target.closest('[data-mus]'); if (!b) return; e.stopPropagation(); MP.started = true;
-  if (b.dataset.mus === 'n') { MP.on = true; MP.hold = false; localStorage.setItem('cine:mus', '1'); musFade(0, 250, () => musNext()); return; }
-  if (!MP.on) { MP.on = true; MP.hold = false; localStorage.setItem('cine:mus', '1'); MP.err = ''; if (MP.cur) MP.a.play().then(() => musFade(MVOL, 600)).catch(() => musNext()); else musNext(); }
-  else if (MP.a.paused && MP.cur) { MP.err = ''; MP.hold = false; MP.a.play().then(() => musFade(MVOL, 600)).catch(() => musNext()); }
-  else if (MP.err && !MP.cur) musNext();
-  else { MP.on = false; MP.hold = true; localStorage.setItem('cine:mus', '0'); MP.a.pause(); }
-  musUi();
-});
-musUi();
 </script>
 </body>
 </html>
