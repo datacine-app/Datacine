@@ -6573,7 +6573,7 @@ async function vsResolve(n) {
 }
 
 // Busca en segundo plano TODAS las películas vistas de tu Letterboxd (de a 10) para que duelos y torneos usen todo lo que viste, sin tocar nada
-let VSALL = false, TNWAIT = 0, TNLOG = false;
+let VSALL = false, TNWAIT = 0, TNLOG = false, TNSP = 'dir';
 // si abriste Duelos o Torneo antes de que estén listas tus películas, se arma solo apenas hay suficientes
 function vsRetry() {
   if (VIEW !== 'vs') return;
@@ -6729,7 +6729,7 @@ function tnAchHtml() {
     const sub = locked ? 'Todavía no disponible' : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) + (fresh >= 16 ? '' : '') : 'Primera vez: +' + ACH_BONUS + ' puntos');
     return `<button class="ach ${r ? 'got' : ''} ${locked ? 'lk' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><b>${esc(a.n)}</b><small>${sub}</small></button>`; };
   const done = TLOGROS.filter(a => S.vs.ach[a.k]).length, grp = tp => TLOGROS.filter(a => a.tipo === tp).map(card).join('');
-  return `<div class="tnh"><span>Directores y épocas</span><button class="vss" data-tback="1">Volver</button></div><p class="note">Torneos de 16 películas que viste de ese director o de esa década (${done} de ${TLOGROS.length} completados). Se pueden jugar infinitas veces: cada vez se eligen films distintos si los tenés. Los puntos de Elo de un film cuentan solo la primera vez que juega ahí.</p><div class="sh2">Por director</div><div class="achg">${grp('dir')}</div><div class="sh2">Por época</div><div class="achg">${grp('dec')}</div>`;
+  return `<div class="sh2 eloh">Torneos especiales</div><p class="note">16 películas que viste de ese director o de esa época. Se repiten las veces que quieras, con films distintos si los tenés; el Elo de cada film cuenta solo la primera vez (+${ACH_BONUS} extra al completar cada uno por primera vez).</p><div class="vsf"><button data-tsp="dir" class="${TNSP === 'dir' ? 'on' : ''}">Por director</button><button data-tsp="dec" class="${TNSP === 'dec' ? 'on' : ''}">Por época</button></div><div class="achg">${grp(TNSP)}</div>`;
 }
 async function tnStartAch(key) {
   const a = TLOGROS.find(x => x.k === key); if (!a) return;
@@ -6780,8 +6780,7 @@ function tnDraw() {
 }
 function tnDraw0() {
   const box = $('#vsc'), t = S.vs.t;
-  if (!t && TNLOG) { box.innerHTML = tnAchHtml(); return; }
-  if (!t) { box.innerHTML = `<div class="tnc"><h3>Torneo de 16</h3><p class="note">16 películas que viste, al azar, en eliminación directa. Cada ronda que ganás suma puntaje a la tabla: Octavos +${TBON[0]}, Cuartos +${TBON[1]}, Semifinal +${TBON[2]}, Final +${TBON[3]} (al film y a su director), además del Elo normal de cada partido.</p><button class="cta" data-tnew="1">Empezar torneo libre</button><button class="btn tnspec" data-tlog="1">Torneos por director o época</button>${(S.vs.camp || []).length ? '<p class="tnl">Campeones anteriores: ' + S.vs.camp.slice(-5).reverse().map(c => esc(c.t)).join(' · ') + '</p>' : ''}</div>`; return; }
+  if (!t) { box.innerHTML = `<div class="tnc"><h3>Torneo de 16</h3><p class="note">16 películas que viste, al azar, en eliminación directa. Cada ronda que ganás suma puntaje a la tabla: Octavos +${TBON[0]}, Cuartos +${TBON[1]}, Semifinal +${TBON[2]}, Final +${TBON[3]} (al film y a su director), además del Elo normal de cada partido.</p><button class="cta" data-tnew="1">Empezar torneo libre</button>${(S.vs.camp || []).length ? '<p class="tnl">Campeones anteriores: ' + S.vs.camp.slice(-5).reverse().map(c => esc(c.t)).join(' · ') + '</p>' : ''}</div>${tnAchHtml()}`; return; }
   if (t.done) {
     const c = t.champ, img = c.poster || c.posterHD;
     box.innerHTML = `<div class="tnc"><div class="tnw">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tns"><p class="pts">🏆 Campeón</p><h3>${esc(c.title)}</h3><p class="note">${esc(c.year || '')}${c.directors[0] ? ' · ' + esc(c.directors[0]) : ''}${t.fin ? '<br>Finalista: ' + esc(t.fin.title) : ''}</p><button class="cta" data-tmenu="1">Empezar otro torneo</button></div></div>${t.achNew ? `<p class="pts">🏆 ¡Logro desbloqueado! +${t.achNew} al campeón</p>` : ''}<p class="pts">+${TBON.reduce((a, b) => a + b, 0)} de puntaje de torneo para el campeón</p>${tnTotals(t)}</div>`; return;
@@ -6847,7 +6846,7 @@ $('#vsv').addEventListener('click', e => {
   else if (t.dataset.tnew) { TNLOG = false; tnStart(); }
   else if (t.dataset.tach) { TNLOG = false; tnStartAch(t.dataset.tach); }
   else if (t.dataset.thist) tnHist();
-  else if (t.dataset.tlog) { TNLOG = true; tnDraw(); }
+  else if (t.dataset.tsp) { TNSP = t.dataset.tsp; tnDraw(); }
   else if (t.dataset.tback) { TNLOG = false; tnDraw(); }
   else if (t.dataset.tabort) { S.vs.t = null; save(); tnDraw(); }
   else if (t.dataset.vsp != null) vsPick(+t.dataset.vsp);
