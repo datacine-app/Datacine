@@ -2930,7 +2930,7 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
   }
   // Círculo de un director: films de directores de su entorno (influencias reales, Wikidata), parecidos por texto pero SOLO si comparten sus géneros y son films reconocidos, y algunas obras suyas
   async function ciFiltro(d0, F, n, rx) {
-    const y = F.y || [], c = rx >= 2 ? [] : (F.c || []), rnd = k => Math.floor(Math.random() * k);
+    const y = F.y || [], c = F.c || [], rnd = k => Math.floor(Math.random() * k);
     const rel = await related(d0).catch(() => []), ts = await dirTitles(d0).catch(() => []), G = await ciGenres(d0), own = new Set(ts.map(t => String(t).toLowerCase()));
     const fromRel = async () => { if (!rel.length) return []; const pd = rel[(n + rnd(rel.length) + SR) % rel.length], it = await byDirector(pd, rnd(3)).catch(() => []); it.forEach(x => { x.ci = 'influencia'; x.via = d0; x.rel = pd; }); return it; };
     const fromSim = async () => { if (!ts.length) return []; const seed = ts[(n + rnd(ts.length)) % ts.length], q = 'morelike:' + wtitle(seed) + ' hastemplate:"Infobox film"' + (y.length ? ' incategory:"' + Array.from({ length: 10 }, (_, i) => (+y[n % y.length] + i) + ' films').join('|') + '"' : '');
@@ -2940,47 +2940,55 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
     const srcs = [fromRel, fromSim, fromRel, fromSim, fromRel];
     let items = [];
     for (let att = 0; att < 8 && !items.length; att++) items = notOwn(await srcs[(n + att) % srcs.length]()).filter(x => inDec(x, y) && inCty(x, c));
-    if (!items.length) { for (let k = 0; k < 4 && !items.length; k++) items = notOwn(await fromRel()).filter(x => inDec(x, y)); items.forEach(x => { x.relax = 1; }); } // sin época: lo más cercano, jamás del propio director
-    if (!items.length) { for (let k = 0; k < 3 && !items.length; k++) items = notOwn(await fromRel()); items.forEach(x => { x.relax = 2; }); }
+    items = items.filter(x => inDec(x, y) && inCty(x, c)); // todos los filtros a la vez: sin ensanchar
     return items;
   }
+  // País (nombre del filtro -> ids de Wikidata). Un film entra solo si Wikidata confirma país de origen y año de estreno.
+  const CQID = { American: ['Q30'], British: ['Q145'], French: ['Q142'], Italian: ['Q38'], German: ['Q183', 'Q713750', 'Q16957'], Japanese: ['Q17'], 'South Korean': ['Q884'], Chinese: ['Q148', 'Q29520'], 'Hong Kong': ['Q8646'], Taiwanese: ['Q865'], Soviet: ['Q15180'], Spanish: ['Q29'], Mexican: ['Q96'], Argentine: ['Q414'], Brazilian: ['Q155'], Swedish: ['Q34'], Danish: ['Q35'], Polish: ['Q36'], Iranian: ['Q794'], Czech: ['Q213', 'Q33946'], Hungarian: ['Q28'], Thai: ['Q869'], Turkish: ['Q43'], Greek: ['Q41'], Canadian: ['Q16'], Australian: ['Q408'] };
+  const QCN = {}; for (const [k, v] of Object.entries(CQID)) for (const q of v) QCN[q] = k;
+  const WDQ = new Map(); // caché por consulta (memoria): evita repetir pedidos
+  async function wdFiltro(y, c, n) {
+    const ys = y.map(d => +d).filter(Boolean), cs = c.filter(k => CQID[k]);
+    if (c.length && cs.length !== c.length) return null; // país sin equivalente en Wikidata: se usa el plan B estricto
+    const qids = cs.flatMap(k => CQID[k]), minSl = qids.length && ys.length ? 6 : qids.length || ys.length ? 14 : 25, off = ((n * 13) % 8) * 25;
+    const dec = ys.length ? 'FILTER(' + ys.map(d => '(YEAR(?d) >= ' + d + ' && YEAR(?d) < ' + (d + 10) + ')').join(' || ') + ')' : '';
+    const q = `SELECT ?t ?c ?d ?sl WHERE { ?f wdt:P31 wd:Q11424; wdt:P577 ?d; wikibase:sitelinks ?sl; wdt:P495 ?c . ${qids.length ? 'VALUES ?c { ' + qids.map(x => 'wd:' + x).join(' ') + ' }' : ''} ${dec} FILTER(?sl >= ${minSl}) FILTER NOT EXISTS { ?f wdt:P495 wd:Q668 } ?a schema:about ?f; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?t . } ORDER BY DESC(?sl) LIMIT 60 OFFSET ${off}`;
+    const run = async qq => {
+      if (WDQ.has(qq)) return WDQ.get(qq);
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), 9000);
+      try { const r = await nf('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(qq), { signal: ac.signal, headers: { Accept: 'application/sparql-results+json' } }); if (!r.ok) throw new Error('wdqs ' + r.status); const j = await r.json(); const b = (j.results && j.results.bindings) || []; WDQ.set(qq, b); return b; } finally { clearTimeout(to); }
+    };
+    let rows = await run(q).catch(() => null);
+    if (rows && !rows.length && off) rows = await run(q.replace('OFFSET ' + off, 'OFFSET 0')).catch(() => null);
+    return rows;
+  }
   async function filtro(F, n, rx) {
-    const th = F.th || [], y = F.y || [], c = F.c || [], d0 = (F.ci || [])[0] || null, rnd = k => Math.floor(Math.random() * k);
+    const th = [], y = F.y || [], c = F.c || [], d0 = (F.ci || [])[0] || null, rnd = k => Math.floor(Math.random() * k);
     let items = [];
     if (d0) items = await ciFiltro(d0, F, n, rx);
     else {
-      const srch = async (q, off, minLen) => {
-        const go = o => wget({ ...SUMMARY, generator: 'search', gsrsearch: q, gsrnamespace: '0', gsrlimit: '30', gsroffset: String(o) }).then(r => pagesOf(r, 0, 20, minLen)).catch(() => []);
-        let it = await go(off); if (!it.length && off) it = await go(rnd(5) * 20); if (!it.length && off) it = await go(0); return it;
-      };
-      for (let att = 0; att < 7 && !items.length; att++) {
-        const level = rx + (att >= 4 ? 1 : 0), useTh = th.length && level < 1, useC = c.length > 0, parts = ['hastemplate:"Infobox film"']; // el país nunca se suelta: si no hay resultados se ensancha lo demás (mínimo de texto, año dentro de la década), no el país
-        if (y.length) parts.push('incategory:"' + (+y[(n + att) % y.length] + rnd(10)) + ' films"');
-        if (useC) parts.push('deepcategory:"' + c[(n + att) % c.length] + ' films"');
-        if (useTh) { const t = themeOf(th[(n + att) % th.length]); if (t) parts.push(thQ(t)); }
-        items = await srch(parts.join(' '), ((n * 5 + att * 3 + SR) % 25) * 20, att < 3 ? 6000 : att < 5 ? 2500 : 600); // películas antiguas tienen artículos cortos: el mínimo baja si no hay resultados
-        items.forEach(x => { x.relax = level > rx ? level : rx; });
-      }
-      if (!items.length && y.length && c.length) { // país + época: se prueba sin exigir la ficha de película, pero siempre con ambas categorías
-        for (let att = 0; att < 4 && !items.length; att++) {
-          const yr = +y[(n + att) % y.length] + rnd(10), ct = c[(n + att) % c.length];
-          items = await srch('incategory:"' + yr + ' films" deepcategory:"' + ct + ' films"', rnd(3) * 20, 600);
+      // 1) Wikidata: país y año vienen confirmados (no se adivinan del texto)
+      const rows = (y.length || c.length) ? await wdFiltro(y, c, n).catch(() => null) : null;
+      if (rows && rows.length) {
+        const meta = new Map();
+        for (const r of rows) { const t = r.t.value, yr = +String(r.d.value).slice(0, 4), cn = QCN[String(r.c.value).split('/').pop()]; if (!meta.has(t)) meta.set(t, { yr, c: new Set() }); const m = meta.get(t); m.yr = Math.min(m.yr, yr); if (cn) m.c.add(cn); }
+        const titles = [...meta.keys()].sort(() => Math.random() - .5).slice(0, 40);
+        for (let i = 0; i < titles.length; i += 20) {
+          const r = await wget({ ...SUMMARY, titles: titles.slice(i, i + 20).join('|') }).catch(() => null);
+          for (const x of pagesOf(r || {}, 0, 40, 0)) { const m = meta.get(x.wikiTitle); if (!m) continue; x.year = x.year || m.yr; x.wdYear = m.yr; x.country = c.length ? [...m.c].find(k => c.includes(k)) || null : (x.country || [...m.c][0] || null); items.push(x); }
         }
-        items.forEach(x => { x.relax = 3; });
       }
-      if (!items.length && y.length && !c.length) { // último recurso para épocas: listar directamente la categoría del año (no depende del buscador)
-        for (let att = 0; att < 4 && !items.length; att++) {
-          const yr = +y[(n + att) % y.length] + rnd(10), L = String.fromCharCode(65 + rnd(26));
-          for (const pre of [L, '']) {
-            const o = { ...SUMMARY, generator: 'categorymembers', gcmtitle: 'Category:' + yr + ' films', gcmtype: 'page', gcmlimit: '30' }; if (pre) o.gcmstartsortkeyprefix = pre;
-            items = await wget(o).then(r => pagesOf(r, 0, 20, 0)).catch(() => []);
-            if (items.length) break;
-          }
+      // 2) Plan B (Wikipedia): solo si Wikidata no respondió. Nunca se suelta país ni época: si no se puede garantizar, no se muestra nada.
+      if (!items.length) {
+        const srch = async (q, off, minLen) => { const go = o => wget({ ...SUMMARY, generator: 'search', gsrsearch: q, gsrnamespace: '0', gsrlimit: '30', gsroffset: String(o) }).then(r => pagesOf(r, 0, 20, minLen)).catch(() => []); let it = await go(off); if (!it.length && off) it = await go(0); return it; };
+        for (let att = 0; att < 5 && !items.length; att++) {
+          const parts = ['hastemplate:"Infobox film"']; if (y.length) parts.push('incategory:"' + (+y[(n + att) % y.length] + rnd(10)) + ' films"'); if (c.length) parts.push('deepcategory:"' + c[(n + att) % c.length] + ' films"');
+          items = await srch(parts.join(' '), ((n * 5 + att * 3 + SR) % 10) * 20, att < 3 ? 6000 : 1500);
+          items = items.filter(x => inDec(x, y) && (!c.length || (x.country && inCty(x, c))));
         }
-        items.forEach(x => { x.relax = 3; });
       }
     }
-    if (c.length && !d0) items = items.filter(x => !x.country || inCty(x, c)); // país estricto: nunca films de otro país
+    items = items.filter(x => inDec(x, y) && (!c.length || d0 || (x.country && inCty(x, c)))); // verificación final: TODOS los filtros
     items.forEach(x => { x.src = 'fil'; });
     await resolvePosters(items).catch(() => {});
     return { items };
@@ -4993,7 +5001,7 @@ async function fillQueue0(force) {
       const cs = estCands(FF.ci[0], FF.y);
       if (cs.length) {
         const its = await estFetch(FF.ci[0], estTake(cs, 8)); if (g0 !== FG) return;
-        for (const m of its) { if (seen.has(m.id) || Q.some(x => x.id === m.id) || st(m).w || blocked(m) || (FF.c.length && m.country && !FF.c.includes(m.country))) continue; Q.push(m); }
+        for (const m of its) { if (seen.has(m.id) || Q.some(x => x.id === m.id) || st(m).w || blocked(m) || !okFil(m)) continue; Q.push(m); }
         continue;
       }
     }
@@ -5002,7 +5010,7 @@ async function fillQueue0(force) {
       try { r = await api('/api/filtro?' + new URLSearchParams({ th: FF.th.join(','), y: FF.y.join(','), c: FF.c.join(','), ci: FF.ci.join(','), n: S.n++, rx: FREL })); } catch (_) {}
       let fresh = 0;
       if (g0 !== FG) return;
-      for (const m of r.items) { if (seen.has(m.id) || Q.some(x => x.id === m.id) || st(m).w || blocked(m)) continue; if (FF.y.length && +m.year && !FF.y.some(d => +m.year >= +d && +m.year < +d + 10)) continue; Q.push(m); fresh++; }
+      for (const m of r.items) { if (seen.has(m.id) || Q.some(x => x.id === m.id) || st(m).w || blocked(m)) continue; if (!okFil(m)) continue; Q.push(m); fresh++; }
       if (fresh) FREL = Math.max(0, FREL - 1); else if (guard % 2 === 0 && FREL < 3) FREL++;
       continue;
     }
@@ -5410,7 +5418,7 @@ function pickSeenFilm() { try { return pickSeenFilm0(); } catch (_) { return nul
 function pickSeenFilm0() {
   const p = Math.max(0, Math.min(.6, .2 + (.2 * SHT - SHS) * .3));
   if (SHT < 3 || Math.random() >= p) return null;
-  let pool = vsPoolAll().filter(m => m && m.id != null && m.title && (m.poster || m.posterHD) && !blocked(m) && !F.has(m.id));
+  let pool = vsPoolAll().filter(m => m && m.id != null && m.title && (m.poster || m.posterHD) && !blocked(m) && !F.has(m.id) && (!fNorm(S.fil) || okFil(m)));
   let fresh = pool.filter(m => !SEENSHOWN.has(m.id)); if (!fresh.length && pool.length) { SEENSHOWN.clear(); fresh = pool; }
   if (!fresh.length) return null;
   const c = Object.assign({}, fresh[Math.floor(Math.random() * fresh.length)]); SEENSHOWN.add(c.id);
@@ -5454,10 +5462,12 @@ async function loadMore() {
   const wasEmpty = !main.querySelector('article[data-id]');
   const wt = 0;
   try {
-    FQMIN = wasEmpty ? 6 : 14; await fillQueue(); FQMIN = 14; prefetchQ();
-    let added = 0, refills = 0;
+    FQMIN = wasEmpty ? 6 : 14; await fillQueue(); FQMIN = 14; if (fNorm(S.fil)) Q = Q.filter(okFil); prefetchQ();
+    let added = 0, refills = 0, skips = 0; const gen = FG;
     while (added < 5) {
+      if (gen !== FG) break; // cambió el filtro mientras cargaba: este lote ya no vale
       const m = pickSeenFilm() || pickNext();
+      if (m && fNorm(S.fil) && !okFil(m)) { if (skips++ < 60) continue; break; } // nunca un film que no cumple todos los filtros
       if (!m && refills++ < 2) { await fillQueue(true); continue; } // sólo quedaban films de un director recién mostrado: se piden más
       if (!m) break;
       markSeen(m.id); const _a = addMovie(m); if (!LDREADY && !added) ldFirst(_a); added++; sinceDisc++; SHT++; if (m.bucket === 'seen') SHS++;
@@ -5505,6 +5515,8 @@ const FNAME = { y: 'Época', c: 'Países', ci: 'Círculo' }; // los temas ya no 
 // Filtros combinables: S.fil = { th:[], y:[], c:[], ci:[] } (dentro de cada tipo vale cualquiera; entre tipos se piden todos a la vez)
 const fEmpty = () => ({ th: [], y: [], c: [], ci: [] });
 const fNorm = f => { if (!f) return null; if (f.k) { const o = fEmpty(); if (o[f.k]) o[f.k] = (f.v || []).slice(0, f.k === 'ci' ? 1 : 3); f = o; } const o = fEmpty(); for (const k of Object.keys(o)) o[k] = k !== 'th' && Array.isArray(f[k]) ? f[k].slice(0, k === 'ci' ? 1 : 3) : []; return fCount(o) ? o : null; };
+// ¿el film cumple TODOS los filtros activos? (año dentro de alguna década elegida y país confirmado; si falta el dato, no pasa)
+const okFil = m => { const f = fNorm(S.fil); if (!f || f.ci.length && !(f.y.length || f.c.length)) return true; const yr = +m.year; if (f.y.length && !(yr && f.y.some(d => yr >= +d && yr < +d + 10))) return false; if (f.c.length && !(m.country && f.c.includes(m.country))) return false; return true; };
 const fCount = f => f ? f.th.length + f.y.length + f.c.length + f.ci.length : 0;
 const fName = (k, v) => k === 'th' ? (FTH.find(x => x[0] === v) || [, v])[1] : k === 'y' ? 'Años ' + v : k === 'c' ? NAT[v] || v : 'Parecidas a ' + v;
 const fParts = f => f ? ['y', 'c', 'th', 'ci'].flatMap(k => f[k].map(v => [k, v, fName(k, v)])) : [];
