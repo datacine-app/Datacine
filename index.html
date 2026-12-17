@@ -6424,7 +6424,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 16:20 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 16:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -7156,6 +7156,16 @@ const TLOGROS = [
   { k: '2010', n: 'Años 2010', tipo: 'dec', ic: '📱' },
   { k: '2020', n: 'Años 2020', tipo: 'dec', ic: '🛰️' }
 ];
+// Directores del torneo: los elige la app según lo que viste (8 o más películas suyas). Si ya jugaste uno de la lista fija, conserva su clave.
+let TNDYN = [];
+function tnDirs() {
+  const cnt = new Map();
+  for (const m of vsPoolAll()) for (const d of new Set(dirsOf(m))) { if (!d) continue; const k = bnorm(d), e = cnt.get(k) || { n: d, c: 0 }; e.c++; cnt.set(k, e); }
+  const out = [...cnt.values()].filter(e => e.c >= 8).sort((a, b) => b.c - a.c || a.n.localeCompare(b.n)).map(e => { const f = TLOGROS.find(x => x.tipo === 'dir' && bnorm(x.n) === bnorm(e.n)); return f ? Object.assign({ cnt: e.c }, f) : { k: 'd_' + bnorm(e.n), n: e.n, tipo: 'dir', ic: '🎬', cnt: e.c }; });
+  for (const k of Object.keys(S.vs.ach || {})) { const f = TLOGROS.find(x => x.k === k && x.tipo === 'dir'); if (f && !out.some(o => o.k === k)) out.push(Object.assign({ cnt: 0 }, f)); }
+  TNDYN = out; return out;
+}
+const tnFind = k => TLOGROS.find(x => x.k === k) || TNDYN.find(x => x.k === k) || null;
 const ACH_BONUS = 100;
 const tnAchPool = a => vsPoolAll().filter(m => m && (a.tipo === 'dir' ? dirsOf(m).some(d => bnorm(d) === bnorm(a.n)) : (+m.year >= +a.k && +m.year < +a.k + 10)));
 const tnMin = a => (a.tipo === 'dir' ? 8 : 16);
@@ -7163,13 +7173,13 @@ const vsPendFor = a => Object.entries(S.lb || {}).filter(([k, e]) => e && e.w &&
 const ACH_SEEN = k => new Set((S.vs.achSeen && S.vs.achSeen[k]) || []); // films que ya dieron Elo en ese torneo
 function tnAchHtml() {
   const card = a => { const r = S.vs.ach[a.k], used = r ? r.n : 0, have = tnAchPool(a).length, pend = vsPendFor(a), mn = tnMin(a), locked = have < mn && !pend, fresh = have - ACH_SEEN(a.k).size;
-    const sub = have < mn ? (pend ? `Viste ${have} cargadas · tocá para buscar el resto en tu Letterboxd` : `Viste ${have} · hacen falta ${mn}`) : have < 16 && a.tipo === 'dir' ? `Viste ${have}: se juega desde cuartos` : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) + (fresh >= 16 ? '' : '') : 'Primera vez: +' + ACH_BONUS + ' puntos');
+    const sub = have < mn ? (pend ? `Viste ${have} cargadas · tocá para buscar el resto en tu Letterboxd` : `Viste ${have} · hacen falta ${mn}`) : have < 16 && a.tipo === 'dir' ? `Viste ${have}: se juega desde cuartos` : a.tipo === 'dir' && !used ? `Viste ${have} · primera vez: +${ACH_BONUS} puntos` : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) + (fresh >= 16 ? '' : '') : 'Primera vez: +' + ACH_BONUS + ' puntos');
     return `<button class="ach ${r ? 'got' : ''} ${locked ? 'lk' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><b>${esc(a.n)}</b><small>${sub}</small></button>`; };
-  const done = TLOGROS.filter(a => S.vs.ach[a.k]).length, grp = tp => TLOGROS.filter(a => a.tipo === tp).map(card).join('');
+  const done = Object.keys(S.vs.ach || {}).length, grp = tp => (tp === 'dir' ? tnDirs() : TLOGROS.filter(a => a.tipo === tp)).map(card).join('') || (tp === 'dir' ? `<p class="fine" style="grid-column:1/-1">${vsPend() ? 'Todavía estoy leyendo tu Letterboxd para ver de qué directores viste 8 o más.' : 'Todavía no hay directores de los que hayas visto 8 o más películas.'}</p>` : '');
   return `<div class="sh2 eloh">Torneos especiales</div><p class="note">Por director: solo si viste 16 o más (torneo completo desde octavos) u 8 o más (desde cuartos). Por época: 16 películas de esa década. Se repiten las veces que quieras, con films distintos si los tenés; el Elo de cada film cuenta solo la primera vez (+${ACH_BONUS} extra al completar cada uno por primera vez). En los de director, el Elo no se le suma al director; en los de época, sí.</p><div class="vsf"><button data-tsp="dir" class="${TNSP === 'dir' ? 'on' : ''}">Por director</button><button data-tsp="dec" class="${TNSP === 'dec' ? 'on' : ''}">Por época</button></div><div class="achg">${grp(TNSP)}</div>`;
 }
 async function tnStartAch(key) {
-  const a = TLOGROS.find(x => x.k === key); if (!a) return;
+  tnDirs(); const a = tnFind(key); if (!a) return;
   const box = $('#vsc'); box.innerHTML = `<p class="note"><i class="spin"></i>Armando el ${a.tipo === 'dir' ? 'torneo de ' : 'torneo de los '}${esc(a.n)}…</p>`;
   const flt = e => a.tipo === 'dir' || (+e.y >= +a.k && +e.y < +a.k + 10);
   for (let k = 0; k < 40 && tnAchPool(a).length < 16 && vsPendFor(a); k++) { box.innerHTML = `<p class="note"><i class="spin"></i>Buscando en tu Letterboxd las películas ${a.tipo === 'dir' ? 'de ' : 'de los '}${esc(a.n)}… (${tnAchPool(a).length} de 16, quedan ${vsPendFor(a)} por revisar)</p>`; VSRES = false; await vsResolve(12, flt); }
@@ -7234,7 +7244,7 @@ function tnPick(i) {
   const a = t.cur[t.idx * 2], b = t.cur[t.idx * 2 + 1], W = i ? b : a, L = i ? a : b;
   const k = t.idx, sn = t.ach ? new Set(t.seen || []) : null, wS = sn && sn.has(String(W.id)), lS = sn && sn.has(String(L.id)), dW0 = W.directors[0], dL0 = L.directors[0];
   const cp = (kind, key) => { const r = vsRow(kind, key); return { r: r.r, n: r.n, w: r.w }; }, rs = (kind, key, o) => { const r = vsRow(kind, key); r.r = o.r; r.n = o.n; r.w = o.w; };
-  const isDir = t.ach && ((TLOGROS.find(x => x.k === t.ach) || {}).tipo === 'dir'), sW = wS ? cp('f', String(W.id)) : null, sL = lS ? cp('f', String(L.id)) : null, sdW = dW0 && (wS || isDir) ? cp('d', dW0) : null, sdL = dL0 && (lS || isDir) ? cp('d', dL0) : null;
+  const isDir = t.ach && ((tnFind(t.ach) || {}).tipo === 'dir'), sW = wS ? cp('f', String(W.id)) : null, sL = lS ? cp('f', String(L.id)) : null, sdW = dW0 && (wS || isDir) ? cp('d', dW0) : null, sdL = dL0 && (lS || isDir) ? cp('d', dL0) : null;
   vsApply(W, L, TBON[t.round]);
   if (wS) { rs('f', String(W.id), sW); delete S.vs.last['f|' + W.id]; }
   if (lS) { rs('f', String(L.id), sL); delete S.vs.last['f|' + L.id]; }
@@ -7242,7 +7252,7 @@ function tnPick(i) {
   if (sdL && dL0 !== dW0) { rs('d', dL0, sdL); delete S.vs.last['d|' + dL0]; } t.next.push(W); t.idx++; tnBr(t); t.br[t.round + 1][k] = W; t.last = { r: t.round + 1, k };
   t.pts = t.pts || {}; for (const m of [W, L]) { const e = t.pts[m.id] || (t.pts[m.id] = { t: m.title, y: m.year, p: m.poster || m.posterHD || '', v: 0 }); e.v += S.vs.last['f|' + m.id] || 0; }
   (t.log = t.log || []).push({ r: t.round, a: { t: a.title, y: a.year }, b: { t: b.title, y: b.year }, w: i });
-  if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { S.vs.achSeen = S.vs.achSeen || {}; S.vs.achSeen[t.ach] = [...new Set([...(S.vs.achSeen[t.ach] || []), ...(t.f0 || t.br[0] || []).filter(Boolean).map(m => String(m.id))])]; const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW && (TLOGROS.find(x => x.k === t.ach) || {}).tipo !== 'dir') vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
+  if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { S.vs.achSeen = S.vs.achSeen || {}; S.vs.achSeen[t.ach] = [...new Set([...(S.vs.achSeen[t.ach] || []), ...(t.f0 || t.br[0] || []).filter(Boolean).map(m => String(m.id))])]; const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW && (tnFind(t.ach) || {}).tipo !== 'dir') vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
     S.vs.hist.push({ name: t.name || '', ts: Date.now(), champ: { t: W.title, y: W.year }, fin: { t: L.title, y: L.year }, m: t.log, pts: Object.values(t.pts).map(e => [e.t, e.v]).sort((a, b) => b[1] - a[1]) }); S.vs.hist = S.vs.hist.slice(-30); }
   else if (t.idx * 2 >= t.cur.length) { t.cur = t.next; t.next = []; t.round++; t.idx = 0; }
   save(); tnBracket();
