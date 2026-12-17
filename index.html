@@ -45,7 +45,7 @@ button.poster,button.still{border:0;padding:0;cursor:zoom-in;font:inherit;color:
 .poster b{position:relative;padding:14px;font-size:22px;line-height:1.1}
 .still{display:block;width:var(--pw);aspect-ratio:2/3;border-radius:6px;position:relative;overflow:hidden;background:var(--pn)}
 .still img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.still i{position:absolute;inset:-12px;background-size:cover;background-position:center;filter:blur(14px) brightness(.55)}
+.still i{position:absolute;inset:-12px;background-size:cover;background-position:center;filter:blur(5px) brightness(.6)}
 .hint{font-size:12px;margin:0 0 12px}
 .ft{margin:0;color:var(--hi);font:700 26px/1.15 system-ui,sans-serif}
 .ft small{display:block;font-weight:400;font-size:14px;color:var(--tx);margin-top:2px}
@@ -618,8 +618,8 @@ body.itlock{overflow:hidden}
 
 /* fondo con fotogramas / fotos de cine, a dos capas con fundido */
 .bgl{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s ease;pointer-events:none;filter:saturate(.85) brightness(.5)}
-.bgl.on{opacity:.55}
-.bgl::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,14,.55) 0,rgba(10,12,14,.78) 55%,rgba(10,12,14,.92) 100%)}
+.bgl.on{opacity:.75}
+.bgl::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,14,.4) 0,rgba(10,12,14,.65) 55%,rgba(10,12,14,.88) 100%)}
 @media (prefers-reduced-motion:reduce){.bgl{transition:none}}
 /* tarjeta del director: mismo tamaño que el póster */
 .dcd{width:var(--pw);aspect-ratio:2/3;min-height:0;padding:0;overflow:hidden;position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-self:flex-start;border-radius:6px;background:var(--pn);box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:left}
@@ -642,7 +642,7 @@ body.itlock{overflow:hidden}
 @keyframes synp{50%{opacity:.55}}
 @keyframes synr{70%{box-shadow:0 0 0 10px rgba(232,176,74,0)}100%{box-shadow:0 0 0 0 rgba(232,176,74,0)}}
 @media (prefers-reduced-motion:reduce){.synh.ld .sl,.synh.ld .sl i,.synh.ld b::after{animation:none}}
-.bgl.soft{filter:blur(22px) saturate(.9) brightness(.45);transform:scale(1.2)}
+.bgl.soft{filter:blur(7px) saturate(.95) brightness(.6);transform:scale(1.1)}
 
 /* música de fondo */
 
@@ -2632,7 +2632,11 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
     const txt = m[1].replace(/\u2024/g, '.'), parts = txt.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).map(x => x.trim().replace(/^(and|&)\s+/i, '').trim()).filter(x => x && !/^(and|&)$/i.test(x));
     const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     for (let i = 0; i < parts.length - 1; i++) { const a = parts[i], b = parts[i + 1]; if (a.split(/\s+/).length === 1 && b.split(/\s+/).length >= 2 && new RegExp(esc(a) + '\\s+(?:and|&)\\s+' + esc(b)).test(txt)) parts[i] = a + ' ' + b.split(/\s+/).pop(); }
-    return [...new Set(parts)].filter(x => x.length > 2 && /^[\p{L}][\p{L}\p{M} .'’-]{1,50}$/u.test(x) && !/^(and|the|film|by)$/i.test(x)).slice(0, 3);
+    // un nombre real: palabras con mayúscula inicial (o partículas como "de", "van"); en cuanto aparece algo que no lo es ("it starred his wife") se corta y se descarta lo que sigue
+    const PART = /^(de|del|della|di|da|dos|du|van|von|der|den|ter|la|le|el|al|bin|ibn|ben|y|e|dal|mac|st\.?)$/i, BAD = /^(it|its|he|she|his|her|who|which|that|starring|starred|stars|featuring|with|the|a|an|in|on|for|from|about|also|is|was|film|by)$/i;
+    const okName = x => { const t = x.split(/\s+/); return x.length > 2 && t.length <= 5 && /^[\p{L}][\p{L}\p{M} .'’-]{1,50}$/u.test(x) && t.every((w, i) => !BAD.test(w) && (/^[\p{Lu}]/u.test(w) || (i > 0 && PART.test(w)))); };
+    const out = []; for (const x of [...new Set(parts)]) { if (!okName(x)) break; out.push(x); }
+    return out.slice(0, 3);
   }
   const COUNTRIES = ['American', 'British', 'English', 'French', 'Italian', 'German', 'West German', 'Japanese', 'South Korean', 'Korean', 'Chinese', 'Hong Kong', 'Taiwanese', 'Indian', 'Soviet', 'Russian', 'Spanish', 'Mexican', 'Argentine', 'Brazilian', 'Swedish', 'Danish', 'Polish', 'Hungarian', 'Iranian', 'Canadian', 'Australian', 'Thai', 'Czech', 'Czechoslovak', 'Greek', 'Turkish', 'Romanian', 'Belgian', 'Dutch', 'Austrian', 'Norwegian', 'Finnish', 'Chilean', 'Colombian', 'Cuban', 'Irish', 'Portuguese', 'Israeli', 'Egyptian', 'Senegalese', 'Georgian', 'Yugoslav', 'Serbian', 'Filipino', 'Indonesian', 'Vietnamese', 'Peruvian', 'Uruguayan', 'New Zealand'];
   const CFIX = { English: 'British', Korean: 'South Korean', 'West German': 'German' };
@@ -4310,14 +4314,15 @@ async function estFetch(d, picks) {
   return (r.items || []).map(it => { const p = picks[it.k]; if (!p) return null; it.src = 'est'; it.via = d; it.est = Object.assign({ via: d }, p); return it; }).filter(Boolean);
 }
 // Nombres cortados por la inicial del segundo nombre ("Paul W", "David O"): datos viejos de una versión anterior
-const badDir = n => typeof n === 'string' && /\s\p{L}\.?$/u.test(n.trim());
+const NMBAD = /^(it|its|he|she|his|her|who|which|that|starring|starred|stars|featuring|with|the|a|an|in|on|for|from|about|also|is|was)$/i;
+const badDir = n => typeof n === 'string' && (/\s\p{L}\.?$/u.test(n.trim()) || n.trim().split(/\s+/).some(w => NMBAD.test(w)) || /^\p{Ll}/u.test(n.trim()));
 const fixDir = n => { if (typeof n !== 'string') return n; const t = n.trim().replace(/^(and|&)\s+/i, '').trim(); return /^(and|&)?$/i.test(t) || t.length < 3 ? null : t; };
 function cleanDirs(r) {
   // nombres guardados como "and Fulano" o "and": se corrigen o se descartan (datos de versiones anteriores)
   for (const x of ['learn', 'vs']) { const o = r[x] && r[x].d; if (o && typeof o === 'object') for (const n of Object.keys(o)) { const f = fixDir(n); if (f !== n) { if (f && !o[f]) o[f] = o[n]; delete o[n]; } } }
   if (r.pref && Array.isArray(r.pref.d)) r.pref.d = r.pref.d.map(fixDir).filter(Boolean);
   if (r.fav && Array.isArray(r.fav.d)) r.fav.d = r.fav.d.map(fixDir).filter(Boolean);
-  for (const L of [r.wl, r.vw, r.vs && r.vs.res]) for (const m of Object.values(L || {})) if (m && Array.isArray(m.directors)) m.directors = [...new Set(m.directors.map(fixDir).filter(Boolean))];
+  for (const L of [r.wl, r.vw, r.vs && r.vs.res]) for (const m of Object.values(L || {})) if (m && Array.isArray(m.directors)) { const d = [...new Set(m.directors.map(fixDir).filter(Boolean))], k = d.findIndex(badDir); m.directors = k < 0 ? d : d.slice(0, k); }
   for (const e of Object.values((r.vs && r.vs.f) || {})) if (e && e.d) e.d = fixDir(e.d);
   for (const k of ['d']) for (const x of ['learn', 'vs']) { const o = r[x] && r[x][k]; if (o && typeof o === 'object') for (const n of Object.keys(o)) if (badDir(n)) delete o[n]; }
   if (Array.isArray(r.fav.d)) r.fav.d = r.fav.d.filter(n => !badDir(n));
