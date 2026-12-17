@@ -753,6 +753,7 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
 .brand{display:flex;gap:6px;align-items:center}.fltr{background:transparent;color:#e8b04a;border-color:#e8b04a;max-width:none}.flt.on{max-width:34vw}
 .rjb{display:block;margin:8px auto 0;background:none;border:0;color:#9fb0bb;font:500 12px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;padding:6px 10px;cursor:pointer}.rjo{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;background:#1b2128;border:1px solid #2c343d;color:var(--tx,#e6e1d6);cursor:pointer}.rjo b{display:block;font-size:14px}.rjo small{color:#9fb0bb;font-size:12px}
 .wyd{margin:2px 0 8px;font-size:12.5px;color:#b6c2cb}.wyd summary{cursor:pointer;color:#e8b04a;font-size:12px;list-style:none;padding:2px 0}.wyd summary::-webkit-details-marker{display:none}.wyd p{margin:6px 0;line-height:1.45}.wyd ul{margin:4px 0 6px 16px;padding:0}.wyd li{margin:2px 0}
+.brk.q8{grid-template-columns:repeat(6,minmax(0,1fr))}
 </style>
 </head>
 <body>
@@ -6423,7 +6424,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 16:00 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 16:20 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -7157,14 +7158,15 @@ const TLOGROS = [
 ];
 const ACH_BONUS = 100;
 const tnAchPool = a => vsPoolAll().filter(m => m && (a.tipo === 'dir' ? dirsOf(m).some(d => bnorm(d) === bnorm(a.n)) : (+m.year >= +a.k && +m.year < +a.k + 10)));
+const tnMin = a => (a.tipo === 'dir' ? 8 : 16);
 const vsPendFor = a => Object.entries(S.lb || {}).filter(([k, e]) => e && e.w && e.n && e.y && !(k in (S.vs.res || {})) && (a.tipo === 'dir' || (+e.y >= +a.k && +e.y < +a.k + 10))).length;
 const ACH_SEEN = k => new Set((S.vs.achSeen && S.vs.achSeen[k]) || []); // films que ya dieron Elo en ese torneo
 function tnAchHtml() {
-  const card = a => { const r = S.vs.ach[a.k], used = r ? r.n : 0, have = tnAchPool(a).length, pend = vsPendFor(a), locked = have < 16 && !pend, fresh = have - ACH_SEEN(a.k).size;
-    const sub = have < 16 ? (pend ? `Viste ${have} cargadas · tocá para buscar el resto en tu Letterboxd` : `Viste ${have} de 16 necesarias`) : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) + (fresh >= 16 ? '' : '') : 'Primera vez: +' + ACH_BONUS + ' puntos');
+  const card = a => { const r = S.vs.ach[a.k], used = r ? r.n : 0, have = tnAchPool(a).length, pend = vsPendFor(a), mn = tnMin(a), locked = have < mn && !pend, fresh = have - ACH_SEEN(a.k).size;
+    const sub = have < mn ? (pend ? `Viste ${have} cargadas · tocá para buscar el resto en tu Letterboxd` : `Viste ${have} · hacen falta ${mn}`) : have < 16 && a.tipo === 'dir' ? `Viste ${have}: se juega desde cuartos` : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) + (fresh >= 16 ? '' : '') : 'Primera vez: +' + ACH_BONUS + ' puntos');
     return `<button class="ach ${r ? 'got' : ''} ${locked ? 'lk' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><b>${esc(a.n)}</b><small>${sub}</small></button>`; };
   const done = TLOGROS.filter(a => S.vs.ach[a.k]).length, grp = tp => TLOGROS.filter(a => a.tipo === tp).map(card).join('');
-  return `<div class="sh2 eloh">Torneos especiales</div><p class="note">16 películas que viste de ese director o de esa época. Se repiten las veces que quieras, con films distintos si los tenés; el Elo de cada film cuenta solo la primera vez (+${ACH_BONUS} extra al completar cada uno por primera vez). En los de director, el Elo no se le suma al director; en los de época, sí.</p><div class="vsf"><button data-tsp="dir" class="${TNSP === 'dir' ? 'on' : ''}">Por director</button><button data-tsp="dec" class="${TNSP === 'dec' ? 'on' : ''}">Por época</button></div><div class="achg">${grp(TNSP)}</div>`;
+  return `<div class="sh2 eloh">Torneos especiales</div><p class="note">Por director: solo si viste 16 o más (torneo completo desde octavos) u 8 o más (desde cuartos). Por época: 16 películas de esa década. Se repiten las veces que quieras, con films distintos si los tenés; el Elo de cada film cuenta solo la primera vez (+${ACH_BONUS} extra al completar cada uno por primera vez). En los de director, el Elo no se le suma al director; en los de época, sí.</p><div class="vsf"><button data-tsp="dir" class="${TNSP === 'dir' ? 'on' : ''}">Por director</button><button data-tsp="dec" class="${TNSP === 'dec' ? 'on' : ''}">Por época</button></div><div class="achg">${grp(TNSP)}</div>`;
 }
 async function tnStartAch(key) {
   const a = TLOGROS.find(x => x.k === key); if (!a) return;
@@ -7173,9 +7175,9 @@ async function tnStartAch(key) {
   for (let k = 0; k < 40 && tnAchPool(a).length < 16 && vsPendFor(a); k++) { box.innerHTML = `<p class="note"><i class="spin"></i>Buscando en tu Letterboxd las películas ${a.tipo === 'dir' ? 'de ' : 'de los '}${esc(a.n)}… (${tnAchPool(a).length} de 16, quedan ${vsPendFor(a)} por revisar)</p>`; VSRES = false; await vsResolve(12, flt); }
   await repairPosters(tnAchPool(a));
   const items = tnAchPool(a);
-  if (items.length < 16) { box.innerHTML = `<p class="note">Este torneo usa solo películas que viste: ${a.tipo === 'dir' ? 'de ' + esc(a.n) : 'de los ' + esc(a.n)}. Tenés ${items.length} y hacen falta 16.</p><button class="vss vsn" data-tback="1">Volver</button>`; return; }
-  const sn = ACH_SEEN(key), cur = shuf(items.filter(m => !sn.has(String(m.id)))).concat(shuf(items.filter(m => sn.has(String(m.id))))).slice(0, 16); shuf(cur);
-  S.vs.t = { round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1, ach: key, seen: [...sn], name: a.tipo === 'dir' ? a.n : 'Años ' + a.n.replace('Años ', '') }; save(); tnDraw();
+  if (items.length < tnMin(a)) { box.innerHTML = `<p class="note">Este torneo usa solo películas que viste: ${a.tipo === 'dir' ? 'de ' + esc(a.n) : 'de los ' + esc(a.n)}. Tenés ${items.length} y hacen falta ${tnMin(a)}.</p><button class="vss vsn" data-tback="1">Volver</button>`; return; }
+  const q8 = items.length < 16, N = q8 ? 8 : 16, sn = ACH_SEEN(key), cur = shuf(items.filter(m => !sn.has(String(m.id)))).concat(shuf(items.filter(m => sn.has(String(m.id))))).slice(0, N); shuf(cur);
+  S.vs.t = { round: q8 ? 1 : 0, start: q8 ? 1 : 0, f0: cur.slice(), idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: q8 ? [Array(16).fill(null), cur.slice(), Array(4).fill(null), Array(2).fill(null), [null]] : [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1, ach: key, seen: [...sn], name: a.tipo === 'dir' ? a.n : 'Años ' + a.n.replace('Años ', '') }; save(); tnDraw();
 }
 function tnBr(t) { // llaves de torneos empezados antes de esta versión
   if (t.br) return;
@@ -7195,19 +7197,19 @@ function tnBracket() {
   const cell = (f, r, i, col, row, span, cls) => {
     const isNew = L.r === r && ((r === 4) || false), st = f ? state(r, i) : '';
     const ph = f ? ((f.poster || f.posterHD) ? `<img class="bp" src="${esc(f.poster || f.posterHD)}" alt="" loading="lazy">` : `<span class="bp">${esc(String(f.title).split(' ').slice(0, 2).join(' '))}</span>`) : '<span class="bp"></span>';
-    return `<div class="bs ${cls}${st}${f ? '' : ' e'}${t.fresh ? ' in' : ''}" style="grid-column:${col};grid-row:${row} / span ${span};--i:${(col + row) % 9}" title="${f ? esc(f.title) : ''}">${ph}</div>`;
+    return `<div class="bs ${cls}${st}${f ? '' : ' e'}${t.fresh ? ' in' : ''}" style="grid-column:${cc(col)};grid-row:${row} / span ${span};--i:${(col + row) % 9}" title="${f ? esc(f.title) : ''}">${ph}</div>`;
   };
-  let h = '';
-  for (let i = 0; i < 8; i++) h += cell(br[0][i], 0, i, 1, i + 1, 1, 'lf ' + (i % 2 ? 'bot' : 'top'));
-  for (let i = 0; i < 8; i++) h += cell(br[0][8 + i], 0, 8 + i, 8, i + 1, 1, 'rt ' + (i % 2 ? 'bot' : 'top'));
+  const q8 = t.start === 1, cc = c => (q8 ? (c <= 4 ? c - 1 : c - 2) : c); let h = '';
+  if (!q8) for (let i = 0; i < 8; i++) h += cell(br[0][i], 0, i, 1, i + 1, 1, 'lf ' + (i % 2 ? 'bot' : 'top'));
+  if (!q8) for (let i = 0; i < 8; i++) h += cell(br[0][8 + i], 0, 8 + i, 8, i + 1, 1, 'rt ' + (i % 2 ? 'bot' : 'top'));
   for (let i = 0; i < 4; i++) h += cell(br[1][i], 1, i, 2, i * 2 + 1, 2, 'lf st ' + (i % 2 ? 'bot' : 'top'));
   for (let i = 0; i < 4; i++) h += cell(br[1][4 + i], 1, 4 + i, 7, i * 2 + 1, 2, 'rt st ' + (i % 2 ? 'bot' : 'top'));
   for (let i = 0; i < 2; i++) h += cell(br[2][i], 2, i, 3, i * 4 + 1, 4, 'lf st ' + (i % 2 ? 'bot' : 'top'));
   for (let i = 0; i < 2; i++) h += cell(br[2][2 + i], 2, 2 + i, 6, i * 4 + 1, 4, 'rt st ' + (i % 2 ? 'bot' : 'top'));
   h += cell(br[3][0], 3, 0, 4, 4, 2, 'lf st fin') + cell(br[3][1], 3, 1, 5, 4, 2, 'rt st fin');
   const ch = br[4][0];
-  h += `<div class="bs champ${ch ? ' w' : ''}${L.r === 4 ? ' new' : ''}" style="grid-column:4 / span 2;grid-row:2 / span 2">${ch ? ((ch.poster || ch.posterHD) ? `<img class="bp" src="${esc(ch.poster || ch.posterHD)}" alt="">` : `<span class="bp">${esc(ch.title)}</span>`) : '<span class="tro">🏆</span>'}</div>`;
-  box.innerHTML = `<div class="sh2 brt">Llaves</div><div class="brk">${h}</div>`;
+  h += `<div class="bs champ${ch ? ' w' : ''}${L.r === 4 ? ' new' : ''}" style="grid-column:${cc(4)} / span 2;grid-row:2 / span 2">${ch ? ((ch.poster || ch.posterHD) ? `<img class="bp" src="${esc(ch.poster || ch.posterHD)}" alt="">` : `<span class="bp">${esc(ch.title)}</span>`) : '<span class="tro">🏆</span>'}</div>`;
+  box.innerHTML = `<div class="sh2 brt">Llaves</div><div class="brk${q8 ? ' q8' : ''}">${h}</div>`;
   t.fresh = 0;
   if (L.r) { const cells = [...box.querySelectorAll('.bs')]; const tgt = cells.find(e => (e.title || '') === (br[L.r][L.k] ? br[L.r][L.k].title : '\u0000') && e.classList.contains('e') === false && ((L.r === 4) ? e.classList.contains('champ') : !e.classList.contains('champ'))); if (tgt) tgt.classList.add('new'); }
 }
@@ -7224,7 +7226,7 @@ function tnDraw0() {
   }
   const a = t.cur[t.idx * 2], b = t.cur[t.idx * 2 + 1], total = t.cur.length / 2;
   const done = [0, 8, 12, 14][t.round] + t.idx;
-  box.innerHTML = `<div class="tnh"><span>${t.name ? esc(t.name) + ' · ' : ''}${TRN[t.round]} · partido ${t.idx + 1} de ${total}</span><small>el ganador suma +${TBON[t.round]}</small></div><div class="tnp"><i style="width:${Math.round(done / 15 * 100)}%"></i></div>`
+  box.innerHTML = `<div class="tnh"><span>${t.name ? esc(t.name) + ' · ' : ''}${TRN[t.round]} · partido ${t.idx + 1} de ${total}</span><small>el ganador suma +${TBON[t.round]}</small></div><div class="tnp"><i style="width:${Math.round((done - (t.start ? 8 : 0)) / (15 - (t.start ? 8 : 0)) * 100)}%"></i></div>`
     + `<div class="vsp">${[a, b].map((m, i) => { const img = m.poster || m.posterHD; return `<div class="vsk"><button class="vsb" data-tp="${i}" aria-label="Elegir ${esc(m.title)}">${img ? `<img src="${esc(img)}" data-fb="${esc(m.posterHD && m.posterHD !== img ? m.posterHD : '')}" alt="">` : `<span class="vph">${esc(m.title)}</span>`}<b>${esc(m.title)}</b><small>${esc(m.year || '')}${m.directors[0] ? ' · ' + esc(m.directors[0]) : ''}</small></button></div>`; }).join('')}</div><button class="vss vsn" data-tabort="1">Abandonar torneo</button>`;
 }
 function tnPick(i) {
@@ -7240,7 +7242,7 @@ function tnPick(i) {
   if (sdL && dL0 !== dW0) { rs('d', dL0, sdL); delete S.vs.last['d|' + dL0]; } t.next.push(W); t.idx++; tnBr(t); t.br[t.round + 1][k] = W; t.last = { r: t.round + 1, k };
   t.pts = t.pts || {}; for (const m of [W, L]) { const e = t.pts[m.id] || (t.pts[m.id] = { t: m.title, y: m.year, p: m.poster || m.posterHD || '', v: 0 }); e.v += S.vs.last['f|' + m.id] || 0; }
   (t.log = t.log || []).push({ r: t.round, a: { t: a.title, y: a.year }, b: { t: b.title, y: b.year }, w: i });
-  if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { S.vs.achSeen = S.vs.achSeen || {}; S.vs.achSeen[t.ach] = [...new Set([...(S.vs.achSeen[t.ach] || []), ...(t.br[0] || []).map(m => String(m.id))])]; const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW && (TLOGROS.find(x => x.k === t.ach) || {}).tipo !== 'dir') vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
+  if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { S.vs.achSeen = S.vs.achSeen || {}; S.vs.achSeen[t.ach] = [...new Set([...(S.vs.achSeen[t.ach] || []), ...(t.f0 || t.br[0] || []).filter(Boolean).map(m => String(m.id))])]; const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW && (TLOGROS.find(x => x.k === t.ach) || {}).tipo !== 'dir') vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
     S.vs.hist.push({ name: t.name || '', ts: Date.now(), champ: { t: W.title, y: W.year }, fin: { t: L.title, y: L.year }, m: t.log, pts: Object.values(t.pts).map(e => [e.t, e.v]).sort((a, b) => b[1] - a[1]) }); S.vs.hist = S.vs.hist.slice(-30); }
   else if (t.idx * 2 >= t.cur.length) { t.cur = t.next; t.next = []; t.round++; t.idx = 0; }
   save(); tnBracket();
