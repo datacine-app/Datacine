@@ -5593,7 +5593,7 @@ function afterLogin() {
   enterApp();
 }
 let LBFIRST = false;
-function enterApp() { if (S.onb) { closeOnb(); S.n = Math.floor(Math.random() * 600); resetFeed(); learnLb(); } else openPrefs(); }
+function enterApp() { if (!S.onb) { S.onb = 1; save(); } closeOnb(); S.n = Math.floor(Math.random() * 600); resetFeed(); learnLb(); } // sin elegir géneros ni directores al empezar: el gusto sale de Letterboxd
 $('#lo').onclick = () => toLogin('');
 
 /* ---------- pasos de inicio y preferencias ---------- */
@@ -6315,16 +6315,17 @@ function dpClose(fromPop) {
 }
 const dpKey = u => { const m = String(u).match(/\/([^\/]+\.(?:jpe?g|png|webp))(?:\/[^\/]*)?$/i); return (m ? decodeURIComponent(m[1]) : u).toLowerCase().replace(/^\d+px-/, '').replace(/[^a-z0-9]/g, ''); };
 let dpTimer = 0;
-function dpProject(list) { // columnas que suben despacio; las imágenes son únicas y solo se repiten cuando ya pasó una vuelta entera
+function dpProject(list) { // columnas que suben despacio; se llenan siempre: si hay pocas imágenes se repiten, desfasadas entre columnas
   clearInterval(dpTimer); const box = $('#dpl'); box.innerHTML = ''; const seenK = new Set(), urls = [];
   for (const it of list) { if (!it || !it.u || !/^https:\/\//.test(it.u)) continue; const k2 = 'f:' + dpKey(it.u), k = it.k ? 't:' + it.k : ''; if ((k && seenK.has(k)) || seenK.has(k2)) continue; if (k) seenK.add(k); seenK.add(k2); urls.push(it.u); }
   if (!urls.length) return;
-  const W = box.clientWidth || 60, H = box.clientHeight || 600, nMax = Math.max(1, Math.min(4, Math.floor(W / 96))), cwOf = n => (W - 12 - (n - 1) * 6) / n;
-  const kOf = n => Math.ceil(H / (cwOf(n) * 1.5 + 6)) + 1; // imágenes por columna para que una vuelta ya cubra la pantalla
-  let n = nMax; while (n > 1 && urls.length < n * kOf(n)) n--;
-  const cols = Array.from({ length: n }, () => []); urls.forEach((u, i) => cols[i % n].push(u));
-  cols.forEach((c, i) => { const el = document.createElement('div'); el.className = 'col' + (i % 2 ? ' r' : ''); el.style.animationDuration = Math.max(40, c.length * 9) + 's'; el.style.animationDelay = (-i * 11) + 's';
-    el.innerHTML = [...c, ...c].map(u => `<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`).join(''); box.appendChild(el); });
+  const W = box.clientWidth || 60, H = box.clientHeight || 600, n = Math.max(1, Math.min(4, Math.floor(W / 96))), cw = (W - 12 - (n - 1) * 6) / n, k = Math.ceil(H / (cw * 1.5 + 6)) + 1;
+  const len = urls.length, step = Math.max(1, Math.floor(len / n)), per = Math.max(k, Math.ceil(len / n));
+  for (let i = 0; i < n; i++) {
+    const seq = []; for (let j = 0; j < per; j++) seq.push(urls[(i * step + j) % len]);
+    const el = document.createElement('div'); el.className = 'col' + (i % 2 ? ' r' : ''); el.style.animationDuration = Math.max(40, per * 9) + 's'; el.style.animationDelay = (-i * 11) + 's';
+    el.innerHTML = [...seq, ...seq].map(u => `<img src="${esc(u)}" alt="" loading="eager" onerror="this.style.visibility='hidden'">`).join(''); box.appendChild(el);
+  }
 }
 const dpPoster = f => f.poster ? `<img src="${esc(f.poster)}" alt="Póster de ${esc(f.title)}" loading="lazy" onerror="this.outerHTML='<i>${esc(f.title)}</i>'">` : `<i>${esc(f.title)}</i>`;
 function dpList(fl) {
@@ -6340,10 +6341,10 @@ async function openDirPanel(name) {
   $('#dpttl').textContent = name; dpbody.scrollTop = 0; clearInterval(dpTimer); $('#dpl').innerHTML = '';
   const ph0 = DPH[name];
   dpbody.innerHTML = `<div class="dph${ph0 ? '' : ' sk'}">${ph0 ? `<img src="${esc(ph0)}" alt="">` : ''}</div><h2>${esc(name)}</h2><p class="note" style="text-align:center">Armando su ficha…</p>`;
-  const [d, t, fl] = await Promise.all([
-    api('/api/dirprofile?name=' + encodeURIComponent(name)).catch(() => null),
-    api('/api/tag?id=' + encodeURIComponent('autor:' + name)).catch(() => null),
-    api('/api/dirfilms?name=' + encodeURIComponent(name)).catch(() => null)]);
+  const pD = api('/api/dirprofile?name=' + encodeURIComponent(name)).catch(() => null), pT = api('/api/tag?id=' + encodeURIComponent('autor:' + name)).catch(() => null), pF = api('/api/dirfilms?name=' + encodeURIComponent(name)).catch(() => null);
+  const d = await pD; if (tok !== dpTok) return;
+  if (d) dpProject([{ u: d.photoHD || d.photo || ph0, k: 'foto' }, ...(d.films || []).map(f => ({ u: f.poster, k: bnorm(String(f.title).replace(/\s*\(.*\)$/, '')) + (f.year || '') }))]); // ya hay algo para mostrar a la izquierda
+  const [t, fl] = await Promise.all([pT, pF]);
   if (tok !== dpTok) return;
   const p = d || { name, similar: [], films: [], books: [] }, ph = p.photoHD || p.photo || ph0;
   if (p.photo) DPH[name] = p.photo;
