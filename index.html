@@ -2601,7 +2601,12 @@ header #cur{display:none!important}
     const mask = t => String(t || '').replace(/\b(\p{Lu})\.(?=\s|$)/gu, '$1\u2024').replace(/\b(Jr|Sr|St)\.(?=\s|$|,)/g, '$1\u2024');
     const re = /(?:directed by|film by|directed and written by)\s+([^.;(]+?)(?:,? (?:and starring|starring|from|based|written|produced)|[.;(]|$)/i;
     const m = mask(p.description).match(re) || mask((p.extract || '').slice(0, 400)).match(re);
-    return m ? m[1].split(/,| and /).map(x => x.trim().replace(/\u2024/g, '.')).filter(x => /^[\p{L}][\p{L}\p{M} .'’-]{1,50}$/u.test(x)).slice(0, 3) : [];
+    if (!m) return [];
+    // "A, B, and C", "A and B", "A & B": se separa sin que "and" quede pegado a un nombre ("and C"); "Joel and Ethan Coen" -> Joel Coen, Ethan Coen
+    const txt = m[1].replace(/\u2024/g, '.'), parts = txt.split(/\s*,\s*|\s+and\s+|\s*&\s*/i).map(x => x.trim().replace(/^(and|&)\s+/i, '').trim()).filter(x => x && !/^(and|&)$/i.test(x));
+    const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (let i = 0; i < parts.length - 1; i++) { const a = parts[i], b = parts[i + 1]; if (a.split(/\s+/).length === 1 && b.split(/\s+/).length >= 2 && new RegExp(esc(a) + '\\s+(?:and|&)\\s+' + esc(b)).test(txt)) parts[i] = a + ' ' + b.split(/\s+/).pop(); }
+    return [...new Set(parts)].filter(x => x.length > 2 && /^[\p{L}][\p{L}\p{M} .'’-]{1,50}$/u.test(x) && !/^(and|the|film|by)$/i.test(x)).slice(0, 3);
   }
   const COUNTRIES = ['American', 'British', 'English', 'French', 'Italian', 'German', 'West German', 'Japanese', 'South Korean', 'Korean', 'Chinese', 'Hong Kong', 'Taiwanese', 'Indian', 'Soviet', 'Russian', 'Spanish', 'Mexican', 'Argentine', 'Brazilian', 'Swedish', 'Danish', 'Polish', 'Hungarian', 'Iranian', 'Canadian', 'Australian', 'Thai', 'Czech', 'Czechoslovak', 'Greek', 'Turkish', 'Romanian', 'Belgian', 'Dutch', 'Austrian', 'Norwegian', 'Finnish', 'Chilean', 'Colombian', 'Cuban', 'Irish', 'Portuguese', 'Israeli', 'Egyptian', 'Senegalese', 'Georgian', 'Yugoslav', 'Serbian', 'Filipino', 'Indonesian', 'Vietnamese', 'Peruvian', 'Uruguayan', 'New Zealand'];
   const CFIX = { English: 'British', Korean: 'South Korean', 'West German': 'German' };
@@ -4294,7 +4299,14 @@ async function estFetch(d, picks) {
 }
 // Nombres cortados por la inicial del segundo nombre ("Paul W", "David O"): datos viejos de una versión anterior
 const badDir = n => typeof n === 'string' && /\s\p{L}\.?$/u.test(n.trim());
+const fixDir = n => { if (typeof n !== 'string') return n; const t = n.trim().replace(/^(and|&)\s+/i, '').trim(); return /^(and|&)?$/i.test(t) || t.length < 3 ? null : t; };
 function cleanDirs(r) {
+  // nombres guardados como "and Fulano" o "and": se corrigen o se descartan (datos de versiones anteriores)
+  for (const x of ['learn', 'vs']) { const o = r[x] && r[x].d; if (o && typeof o === 'object') for (const n of Object.keys(o)) { const f = fixDir(n); if (f !== n) { if (f && !o[f]) o[f] = o[n]; delete o[n]; } } }
+  if (r.pref && Array.isArray(r.pref.d)) r.pref.d = r.pref.d.map(fixDir).filter(Boolean);
+  if (r.fav && Array.isArray(r.fav.d)) r.fav.d = r.fav.d.map(fixDir).filter(Boolean);
+  for (const L of [r.wl, r.vw, r.vs && r.vs.res]) for (const m of Object.values(L || {})) if (m && Array.isArray(m.directors)) m.directors = [...new Set(m.directors.map(fixDir).filter(Boolean))];
+  for (const e of Object.values((r.vs && r.vs.f) || {})) if (e && e.d) e.d = fixDir(e.d);
   for (const k of ['d']) for (const x of ['learn', 'vs']) { const o = r[x] && r[x][k]; if (o && typeof o === 'object') for (const n of Object.keys(o)) if (badDir(n)) delete o[n]; }
   if (Array.isArray(r.fav.d)) r.fav.d = r.fav.d.filter(n => !badDir(n));
   for (const L of [r.wl, r.vw]) for (const m of Object.values(L || {})) if (m && Array.isArray(m.directors)) m.directors = m.directors.filter(n => !badDir(n));
@@ -6512,6 +6524,10 @@ let VSO = [];
 let VSQ = [], VSP = null, VSBUSY = false, VSFETCH = false;
 const vsRow = (kind, key, init) => { const o = S.vs[kind]; return o[key] || (o[key] = Object.assign({ r: VSK, n: 0, w: 0 }, init || {})); };
 // Los duelos usan sólo películas que viste: las que marcaste como vistas acá + las de tu Letterboxd (se buscan una vez y se recuerdan)
+const vsTn = s => bnorm(s).replace(/\b(the|a|an|el|la|los|las|le|les|il|der|die|das)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+const vsSame = (a, b) => { const x = vsTn(a), y = vsTn(b); return !!x && !!y && (x === y || (Math.min(x.length, y.length) >= 5 && (x.includes(y) || y.includes(x)))); };
+// películas de Letterboxd ya resueltas, SOLO si siguen marcadas como vistas y el título y el año coinciden con lo que registraste
+const vsRes = () => Object.entries(S.vs.res || {}).filter(([k, m]) => { const e = S.lb[k]; return m && e && e.w && String(m.year) === String(e.y) && (vsSame(e.n, m.title) || vsSame(e.n, m.sub)); }).map(([, m]) => m);
 let VSREC = [];
 const vsSeen = () => Object.values(S.vw).filter(m => m && m.id != null && m.title);
 let VSRES = false;
@@ -6522,7 +6538,7 @@ async function vsResolve() {
     if (!S.vs.res) S.vs.res = {};
     const res = S.vs.res, lbs = Object.entries(S.lb).filter(([k, e]) => e.w && e.n && !(k in res)).sort(() => Math.random() - .5).slice(0, 8);
     await Promise.all(lbs.map(async ([k, e]) => {
-      try { const r = await api('/api/search?q=' + encodeURIComponent(e.n + ' ' + e.y)), m = (r.items || []).find(x => String(x.year) === String(e.y)); res[k] = m ? snap(m) : 0; } catch (_) {}
+      try { const r = await api('/api/search?q=' + encodeURIComponent(e.n + ' ' + e.y)), m = (r.items || []).find(x => String(x.year) === String(e.y) && (vsSame(e.n, x.title) || vsSame(e.n, x.sub))); res[k] = m ? snap(m) : 0; } catch (_) {}
     }));
     if (lbs.length) save();
   } catch (_) {}
@@ -6536,7 +6552,7 @@ async function vsFill() {
     const pend = Object.entries(S.lb).filter(([k, e]) => e.w && e.n && !(k in S.vs.res)).length;
     if (pend && Object.values(S.vs.res).filter(Boolean).length + vsSeen().length < 8) await vsResolve(); else if (pend) vsResolve();
     const pool = vsSeen().map(m => snap(m)), have = new Set(pool.map(m => String(m.id)));
-    for (const m of Object.values(S.vs.res)) if (m && !have.has(String(m.id))) { have.add(String(m.id)); pool.push(m); }
+    for (const m of vsRes()) if (!have.has(String(m.id))) { have.add(String(m.id)); pool.push(m); }
     VSPOOL = pool.length;
     // memoria de lo ya mostrado: grande, para que pasen muchas películas distintas antes de repetir
     const recent = new Set(VSREC.slice(-Math.max(0, Math.min(40, pool.length - 4)))), inQ = new Set(VSQ.map(m => m.id));
@@ -6618,7 +6634,7 @@ function vsPick(i) {
 }
 /* ---------- Torneo: 16 películas vistas, eliminación directa; cada ronda ganada suma un gran puntaje a las tablas ---------- */
 const TRN = ['Octavos', 'Cuartos', 'Semifinal', 'Final'], TBON = [15, 25, 40, 70];
-const vsPoolAll = () => { const pool = vsSeen().map(m => snap(m)), have = new Set(pool.map(m => String(m.id))); for (const m of Object.values(S.vs.res || {})) if (m && !have.has(String(m.id))) { have.add(String(m.id)); pool.push(m); } return pool; };
+const vsPoolAll = () => { const pool = vsSeen().map(m => snap(m)), have = new Set(pool.map(m => String(m.id))); for (const m of vsRes()) if (!have.has(String(m.id))) { have.add(String(m.id)); pool.push(m); } return pool; };
 async function tnStart() {
   const box = $('#vsc'); box.innerHTML = '<p class="note">Armando el torneo…</p>';
   await repairPosters(vsPoolAll());
@@ -6655,21 +6671,23 @@ const TLOGROS = [
   { k: '2020', n: 'Años 2020', tipo: 'dec', ic: '🛰️' }
 ];
 const ACH_BONUS = 100;
+const tnAchPool = a => vsPoolAll().filter(m => m && (m.poster || m.posterHD) && (a.tipo === 'dir' ? dirsOf(m).some(d => bnorm(d) === bnorm(a.n)) : (+m.year >= +a.k && +m.year < +a.k + 10)));
 const ACH_MAX = 3; // máximo de veces por director
 function tnAchHtml() {
-  const card = a => { const r = S.vs.ach[a.k], dir = a.tipo === 'dir', used = r ? r.n : 0, locked = dir && used >= ACH_MAX;
+  const card = a => { const r = S.vs.ach[a.k], dir = a.tipo === 'dir', used = r ? r.n : 0, have = tnAchPool(a).length, locked = (dir && used >= ACH_MAX) || have < 16;
     const sub = dir ? (used ? (locked ? 'Completo · 3 de 3 · último campeón: ' : used + ' de ' + ACH_MAX + ' · último campeón: ') + esc(r.champ) : 'Hasta ' + ACH_MAX + ' veces · +' + ACH_BONUS + ' la primera vez')
       : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) : 'Se puede repetir · +' + ACH_BONUS + ' la primera vez');
-    return `<button class="ach ${r ? 'got' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><span class="ai">${r ? '🏆' : a.ic}</span><b>${esc(a.n)}</b><small>${sub}</small></button>`; };
+    return `<button class="ach ${r ? 'got' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><span class="ai">${r ? '🏆' : a.ic}</span><b>${esc(a.n)}</b><small>${have < 16 ? 'Vistas: ' + have + ' de 16' : sub}</small></button>`; };
   const done = TLOGROS.filter(a => S.vs.ach[a.k]).length, grp = tp => TLOGROS.filter(a => a.tipo === tp).map(card).join('');
-  return `<div class="sh2">Logros (${done} de ${TLOGROS.length})</div><p class="note">Torneos de 16 films importantes. Cada director se puede jugar hasta 3 veces; las décadas, las que quieras.</p><div class="sh2">Por director</div><div class="achg">${grp('dir')}</div><div class="sh2">Por década</div><div class="achg">${grp('dec')}</div>`;
+  return `<div class="sh2">Logros (${done} de ${TLOGROS.length})</div><p class="note">Torneos de 16 películas que viste de ese director o de esa década. Se habilitan cuando tenés 16. Cada director se puede jugar hasta 3 veces; las décadas, las que quieras.</p><div class="sh2">Por director</div><div class="achg">${grp('dir')}</div><div class="sh2">Por década</div><div class="achg">${grp('dec')}</div>`;
 }
 async function tnStartAch(key) {
   const a = TLOGROS.find(x => x.k === key); if (!a) return;
   if (a.tipo === 'dir' && S.vs.ach[key] && S.vs.ach[key].n >= ACH_MAX) return;
   const box = $('#vsc'); box.innerHTML = `<p class="note"><i class="spin"></i>Armando el ${a.tipo === 'dir' ? 'torneo de ' : 'torneo de los '}${esc(a.n)}…</p>`;
-  let items = []; try { items = ((await api('/api/torneo?k=' + key)).items || []).filter(m => m && m.id != null && (m.poster || m.posterHD)).map(m => snap(m)); } catch (_) {}
-  if (items.length < 16) { box.innerHTML = `<p class="note">No pude cargar suficientes films con póster para este torneo (${items.length} de 16). Probá de nuevo en un rato.</p><button class="cta" data-tach="${esc(key)}">Reintentar</button><button class="vss vsn" data-tback="1">Volver</button>`; return; }
+  await repairPosters(vsPoolAll()); for (let k = 0; k < 3 && tnAchPool(a).length < 16; k++) await vsResolve();
+  const items = tnAchPool(a);
+  if (items.length < 16) { box.innerHTML = `<p class="note">Este torneo usa solo películas que viste: ${a.tipo === 'dir' ? 'de ' + esc(a.n) : 'de los ' + esc(a.n)}. Tenés ${items.length} y hacen falta 16.</p><button class="vss vsn" data-tback="1">Volver</button>`; return; }
   const cur = shuf(items).slice(0, 16);
   S.vs.t = { round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1, ach: key, name: a.tipo === 'dir' ? a.n : 'Años ' + a.n.replace('Años ', '') }; save(); tnDraw();
 }
