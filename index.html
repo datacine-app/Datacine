@@ -708,6 +708,20 @@ header #cur{display:none!important}
 .dun{display:grid;grid-template-columns:110px 1fr;gap:14px;align-items:start;padding:10px 0}
 .dun>img,.dun>i{width:110px;height:165px;object-fit:cover;border-radius:4px;background:var(--pn)}
 .dun small{display:block;color:var(--tx);font-size:12px;margin-top:3px}.dun p{margin:8px 0 0;color:#e8b04a;font-size:12.5px;line-height:1.35}
+
+/* Cuenta: tarjeta de perfil + importación */
+.accp{max-width:620px;margin:6px auto 14px;padding:14px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;display:flex;flex-direction:column;gap:10px}
+.accrow{display:flex;align-items:center;gap:12px}
+.accav{flex:none;width:44px;height:44px;border-radius:50%;background:#e8b04a;color:#14181c;display:flex;align-items:center;justify-content:center;font:800 20px Georgia,serif}
+.accid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.accid b{color:#fff;font:700 17px Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.accid small{color:var(--tx);font-size:12px;line-height:1.3}
+.accp .accbtns .btn{min-height:38px;padding:6px 12px;background:transparent;border:1px solid var(--ln);color:var(--hi)}
+.accimpb{width:100%;margin:0}
+.accimp{margin:0;text-align:center}
+.acccsv{font-size:12px;color:var(--tx)}.acccsv summary{cursor:pointer;text-align:center}.acccsv .row{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.acch{margin-top:2px}
+.accimpb{background:#e8b04a!important;color:#14181c!important;border-color:#e8b04a!important}
 </style>
 </head>
 <body>
@@ -731,7 +745,12 @@ header #cur{display:none!important}
   <div class="vsw"><h2 class="vsh">Duelos</h2><div id="vsx" class="vsx"></div><div id="vsm"></div><div id="vsc"></div><div id="vst"></div></div>
 </section>
 <section id="acc" hidden>
-  <div class="accbar"><span id="accwho"></span><span class="accbtns"><button class="btn g gear" data-at="sy" aria-label="Sincronizar y ajustes">⚙</button><button class="btn g" data-me="out" id="lout">Cerrar sesión</button></span></div>
+  <div class="accp">
+    <div class="accrow"><span class="accav" id="accav">·</span><div class="accid"><b id="accwho"></b><small id="accst"></small></div><span class="accbtns"><button class="btn g gear" data-at="sy" aria-label="Sincronizar y ajustes">⚙</button><button class="btn g" data-me="out" id="lout">Salir</button></span></div>
+    <button class="cta accimpb" data-imp="z">Importar Letterboxd</button>
+    <p class="fine accimp" id="accimp">En Letterboxd: Ajustes → Datos → Exportar tus datos. Cargá acá el .zip que te descarga.</p>
+    <details class="acccsv"><summary>¿Tenés los CSV sueltos?</summary><div class="row"><button class="btn" data-imp="r">ratings.csv</button><button class="btn" data-imp="w">watched.csv</button><button class="btn" data-imp="l">likes/films.csv</button><button class="btn" data-imp="wl">watchlist.csv</button></div></details>
+  </div>
   <div class="acch"><div id="acct" class="tabs"></div><p id="accd" class="accd"></p></div>
   <div id="accb"></div>
 </section>
@@ -5484,8 +5503,9 @@ function lbStats() {
   $('#lbs').textContent = v.length ? `En la app: ${n(e => e.w)} vistas · ${n(e => e.r)} con puntaje · ${n(e => e.l)} likes · ${n(e => e.wl)} en watchlist.` : '';
 }
 const repaintActs = () => { for (const m of F.values()) paint(m, ['acts', 'src']); };
+const impOut = { set textContent(t) { $('#imsg').textContent = t; const q = $('#accimp'); if (q) q.textContent = t; } };
 $('#fi').addEventListener('change', async ev => {
-  const k = ev.target.dataset.k, file = ev.target.files[0], out = $('#imsg');
+  const k = ev.target.dataset.k, file = ev.target.files[0], out = impOut;
   if (!file) return;
   try {
     if (k === 'z') {
@@ -5502,7 +5522,7 @@ $('#fi').addEventListener('change', async ev => {
       if (c < 0) { out.textContent = 'Ese archivo no tiene el formato de la exportación de Letterboxd.'; return; }
       out.textContent = `Listo: ${c} filas leídas.`;
     }
-    save(); repaintActs(); lbStats(); updateWl(); learnLb();
+    save(); repaintActs(); lbStats(); updateWl(); learnLb(); if (VIEW === 'acc') renderAcc(); vsResolveAll();
   } catch (_) { out.textContent = 'No pude leer el archivo.'; }
 });
 const lbu = $('#lbu');
@@ -5945,7 +5965,8 @@ function renderTop(box) {
   <p class="fine">Es el mismo ranking de la tabla de Duelos (puntos Elo). Se actualiza con cada duelo, duelo rápido o torneo.</p></div>`;
 }
 function renderAcc() {
-  $('#accwho').textContent = USER ? 'Sesión: ' + USER : '';
+  $('#accwho').textContent = USER || ''; $('#accav').textContent = USER ? USER[0].toUpperCase() : '·';
+  { const v = Object.values(S.lb || {}), n = f => v.filter(f).length; $('#accst').textContent = v.length ? `${n(e => e.w)} vistas · ${n(e => e.r)} con puntaje · ${n(e => e.wl)} en watchlist` : 'Todavía no importaste tu Letterboxd'; }
   const cnt = { wl: Object.keys(S.wl || {}).length, vw: Object.keys(S.vw || {}).length };
   const _y = scrollY, _same = renderAcc._t === ATAB; renderAcc._t = ATAB;
   const _th = TABS.map(([k, ic, l]) => `<button class="at ${k === ATAB ? 'on' : ''}" data-at="${k}" style="--i:${TABS.findIndex(t => t[0] === k)}"><i>${ic}</i><span>${l}</span>${cnt[k] ? '<em>' + cnt[k] + '</em>' : ''}</button>`).join('');
