@@ -306,9 +306,9 @@ button[data-reset]{margin-top:8px}
 /* influencias, glosario, línea de tiempo */
 .inf{flex:0 0 auto;align-self:center;display:flex;flex-direction:column;gap:14px;justify-content:center;min-height:120px;padding:10px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--pn);color:var(--tx);font:600 11px system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;text-align:center}
 .inf span:first-child{color:#e8b04a}.inf:active{transform:scale(.97)}
-#ish,#gsh,#fsh{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);overflow-y:auto;display:flex;align-items:flex-end;justify-content:center}
-#ish[hidden],#gsh[hidden],#fsh[hidden]{display:none}
-#ish .dcard,#gsh .dcard,#fsh .dcard{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:var(--bg,#14181c);border-radius:16px 16px 0 0;padding:20px 16px 28px;animation:shup .25s ease}
+#ish,#gsh,#fsh,#rjs{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);overflow-y:auto;display:flex;align-items:flex-end;justify-content:center}
+#ish[hidden],#gsh[hidden],#fsh[hidden],#rjs[hidden]{display:none}
+#ish .dcard,#gsh .dcard,#fsh .dcard,#rjs .dcard{position:relative;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;background:var(--bg,#14181c);border-radius:16px 16px 0 0;padding:20px 16px 28px;animation:shup .25s ease}
 #iclose,#gclose{position:absolute;top:8px;right:10px;background:none;border:0;color:var(--hi);font-size:26px;cursor:pointer}
 .gt{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px dotted rgba(167,160,230,.55);text-decoration:none}
 .gt:hover,.gt:focus-visible{border-bottom-style:solid;color:#c8c3f2}
@@ -751,6 +751,7 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
 .pd .pdph{width:54px;height:54px;flex:none;border-radius:50%;overflow:hidden;background:#1c2228;display:grid;place-items:center;font:700 22px Georgia,serif;color:#8a96a0}.pd .pdph img{width:100%;height:100%;object-fit:cover}
 .q .cx{font-size:11.5px;color:#9fb0bb;margin:2px 0 6px;font-style:italic}.q .por b{color:#f1ece2}
 .brand{display:flex;gap:6px;align-items:center}.fltr{background:transparent;color:#e8b04a;border-color:#e8b04a;max-width:none}.flt.on{max-width:34vw}
+.rjb{display:block;margin:8px auto 0;background:none;border:0;color:#9fb0bb;font:500 12px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;padding:6px 10px;cursor:pointer}.rjo{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;background:#1b2128;border:1px solid #2c343d;color:var(--tx,#e6e1d6);cursor:pointer}.rjo b{display:block;font-size:14px}.rjo small{color:#9fb0bb;font-size:12px}
 </style>
 </head>
 <body>
@@ -770,6 +771,7 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
 </div>
 
 <div id="fsh" hidden><div class="dcard" id="fshb"></div></div>
+<div id="rjs" hidden><div class="dcard" id="rjb"></div></div>
 <section id="vsv" hidden>
   <div class="vsw"><h2 class="vsh">Duelos</h2><div id="vsx" class="vsx"></div><div id="vsm"></div><div id="vsc"></div><div id="vst"></div></div>
 </section>
@@ -4321,8 +4323,8 @@ const okUrl = u => typeof u === 'string' && /^https:\/\//.test(u);
 try { history.scrollRestoration = 'manual'; } catch (_) {}
 const AC = 'cine:accts', SS = 'cine:session';
 // Esquema v2: se agregan controles Siempre/Nunca/Pausar (ctl), salteos por director (skd), grafo de directores (rel), trivia adaptativa (dstat, dfail) y temas/etiquetas aprendidos de Letterboxd (learn.t, learn.th).
-const SCHEMA = 2;
-const blank = () => ({ v: SCHEMA, st: {}, lb: {}, lbUser: '', pref: { g: [], d: [] }, learn: { d: {}, g: {}, y: {}, c: {}, t: {}, th: {} }, learned: {}, wl: {}, vw: {}, best: 0, sort: { wl: 'add', vw: 'add' }, seen: [], n: 0, onb: 0, dt: null, drec: 0, dused: [], lists: [], inv: { items: [] }, disc: { vistos: [], descartados: [], pend: [], miss: 0, fv: [] }, fav: { d: [], c: {}, y: {} }, vs: { f: {}, d: {}, skip: [], last: {}, n: 0, tab: 'f', mode: 'd', t: null, camp: [], hist: [], ach: {} }, fil: null, tgw: {}, tgm: {}, ctl: { si: {}, no: {}, ps: {} }, skd: {}, rel: {}, dstat: { n: 0, ok: 0, by: {} }, dfail: [], itl: { ok: 0, tot: 0, best: 0 }, itlOff: 0 });
+const SCHEMA = 3; // v3: perfil de gusto ampliado (pf): señales de lectura, rechazos con matiz y contrastes de duelos
+const blank = () => ({ v: SCHEMA, st: {}, lb: {}, lbUser: '', pref: { g: [], d: [] }, learn: { d: {}, g: {}, y: {}, c: {}, t: {}, th: {} }, learned: {}, wl: {}, vw: {}, best: 0, sort: { wl: 'add', vw: 'add' }, seen: [], n: 0, onb: 0, dt: null, drec: 0, dused: [], lists: [], inv: { items: [] }, disc: { vistos: [], descartados: [], pend: [], miss: 0, fv: [] }, fav: { d: [], c: {}, y: {} }, vs: { f: {}, d: {}, skip: [], last: {}, n: 0, tab: 'f', mode: 'd', t: null, camp: [], hist: [], ach: {} }, fil: null, tgw: {}, tgm: {}, ctl: { si: {}, no: {}, ps: {} }, skd: {}, rel: {}, dstat: { n: 0, ok: 0, by: {} }, dfail: [], itl: { ok: 0, tot: 0, best: 0 }, itlOff: 0, pf: { v: 1, sg: {}, rej: [], hide: {} } });
 // Migra cualquier versión anterior sin perder datos: completa lo que falta y conserva todo lo que ya había.
 // Fichas de estilo por director (datos cargados: ficha, rasgos, temas y films parecidos de OTROS directores)
 const nk = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
@@ -4370,6 +4372,10 @@ function migrate(o) {
   for (const k of ['st', 'lb', 'learned', 'wl', 'vw', 'tgw', 'tgm', 'skd', 'rel']) if (!r[k] || typeof r[k] !== 'object' || Array.isArray(r[k])) r[k] = {};
   for (const k of ['seen', 'lists', 'dused', 'dfail']) if (!Array.isArray(r[k])) r[k] = [];
   if (!r.vs || typeof r.vs !== 'object') r.vs = b.vs; for (const k of ['f', 'd', 'last']) if (!r.vs[k] || typeof r.vs[k] !== 'object' || Array.isArray(r.vs[k])) r.vs[k] = {}; if (!Array.isArray(r.vs.skip)) r.vs.skip = []; r.vs.n = +r.vs.n || 0; r.vs.tab = r.vs.tab === 'd' ? 'd' : 'f'; r.vs.mode = r.vs.mode === 't' ? 't' : 'd'; if (!r.vs.t || typeof r.vs.t !== 'object' || !Array.isArray(r.vs.t.cur)) r.vs.t = null; if (!Array.isArray(r.vs.camp)) r.vs.camp = []; if (!Array.isArray(r.vs.hist)) r.vs.hist = []; if (!r.vs.ach || typeof r.vs.ach !== 'object' || Array.isArray(r.vs.ach)) r.vs.ach = {};
+  { // perfil v3: se conserva lo existente y se completa lo que falte; se acotan los tamaños
+    const q = r.pf && typeof r.pf === 'object' ? r.pf : {}; r.pf = { v: 1, sg: q.sg && typeof q.sg === 'object' && !Array.isArray(q.sg) ? q.sg : {}, rej: Array.isArray(q.rej) ? q.rej.filter(x => x && x.kind && x.key).slice(-200) : [], hide: q.hide && typeof q.hide === 'object' && !Array.isArray(q.hide) ? q.hide : {} };
+    const ks = Object.keys(r.pf.sg); if (ks.length > 600) for (const k of ks.sort((x, y) => Math.abs(r.pf.sg[x].w || 0) - Math.abs(r.pf.sg[y].w || 0)).slice(0, ks.length - 600)) delete r.pf.sg[k];
+  }
   r.v = SCHEMA; return cleanDirs(r);
 }
 let S = blank(), USER = null, GV = 0; // GV: versión del estado (invalida el grafo de gusto)
@@ -4451,6 +4457,61 @@ const cosT = (A, B) => { let ab = 0, aa = 0, bb = 0; for (const dim of ['d', 'g'
 const ckey = (dim, k) => dim + '|' + k;
 const ctlOf = (dim, k) => S.ctl.si[ckey(dim, k)] ? 'si' : S.ctl.no[ckey(dim, k)] ? 'no' : S.ctl.ps[ckey(dim, k)] ? 'ps' : '';
 function setCtl(dim, k, mode) { const key = ckey(dim, k); for (const q of ['si', 'no', 'ps']) delete S.ctl[q][key]; if (mode) S.ctl[mode][key] = 1; save(); }
+
+/* ---------- Perfil de gusto ampliado (v3) ----------
+   Además del modelo base (puntajes, likes, duelos, Letterboxd), S.pf guarda señales de lectura y de rechazo con su propia memoria:
+   sg['dim|clave'] = { w: peso con vida media de 90 días, n: cuántas señales, t: última, s: de dónde vinieron (dw permanencia, pa panel, cx contexto, ci citas, gl glosario, tg etiqueta, sk salto, du duelo) }.
+   Cada afinidad lleva así peso, evidencia (n), recencia (t) y origen, y de ahí sale la confianza n/(n+3) que usa perfil() y la redacción de las razones. */
+const PFSC = { d: 1, th: .8, t: .7, g: .4, y: .3, c: .3 }, PFCAP = { d: 3, th: 2.5, t: 2.5, g: 2, y: 2, c: 1.5, f: 2.5 };
+const pfDecay = t => t ? Math.max(.3, Math.pow(.5, (Date.now() - t) / (90 * 864e5))) : 1;
+const pfVal = e => (e.w || 0) * pfDecay(e.t);
+function pfSig(dim, key, w, src) {
+  if (!USER || key == null || key === '' || !S.pf) return;
+  const k = dim + '|' + key, e = S.pf.sg[k] || (S.pf.sg[k] = { w: 0, n: 0, t: 0, s: {} }), cap = PFCAP[dim] || 2;
+  e.w = Math.max(-cap, Math.min(cap, pfVal(e) + w)); e.t = Date.now(); e.n++; e.s[src] = (e.s[src] || 0) + 1;
+}
+function pfFilm(m, w, src, dims) {
+  if (!m || !USER) return;
+  for (const [dim, k] of nodesOf(m)) { if (dims && !dims.includes(dim)) continue; pfSig(dim, k, w * (PFSC[dim] || .3), src); }
+}
+// Duelo: lo que distingue al ganador del perdedor cuenta más que lo que comparten
+function pfDuel(W, L, bonus) {
+  if (!W || !L || W.id === L.id) return;
+  const A = nodesOf(W), B = nodesOf(L), ka = new Set(A.map(x => x.join('|'))), kb = new Set(B.map(x => x.join('|'))), f = bonus ? .6 : 1;
+  for (const [dim, k] of A) if (!kb.has(dim + '|' + k)) pfSig(dim, k, .22 * f * (PFSC[dim] || .3), 'du');
+  for (const [dim, k] of B) if (!ka.has(dim + '|' + k)) pfSig(dim, k, -.1 * f * (PFSC[dim] || .3), 'du');
+}
+// Rechazos con matiz: no me gustó (película), no me interesa (director), ya la vi y fue suficiente (película, 1 año), no por ahora (película y director, 30 días)
+const PFREJ = { nogusto: 'No me gustó esta película', nointeres: 'No me interesa este director', suficiente: 'Ya la vi y fue suficiente', noahora: 'No por ahora' };
+const pfAct = r => !r.until || r.until > Date.now();
+function pfReject(m, kind) {
+  if (!USER || !m || !PFREJ[kind]) return; const now = Date.now(), d0 = dirsOf(m)[0], P = S.pf;
+  const push = o => { P.rej = P.rej.filter(x => !(x.kind === o.kind && x.key === o.key && x.dim === o.dim)); P.rej.push(Object.assign({ t: now }, o)); P.rej = P.rej.slice(-200); };
+  const at = nodesOf(m).filter(x => ['d', 'th', 't'].includes(x[0])).slice(0, 8);
+  if (kind === 'nogusto') { push({ kind, dim: 'f', key: String(m.id), at, until: 0 }); P.hide[m.id] = 0; const s = S.st[m.id] = S.st[m.id] || {}; remember(m, s); s.f = -1.2; s.t = now; } // pesa en contra de esa película, no tumba al director
+  else if (kind === 'nointeres' && d0) push({ kind, dim: 'd', key: d0, until: now + 365 * 864e5 });
+  else if (kind === 'suficiente') { push({ kind, dim: 'f', key: String(m.id), until: now + 365 * 864e5 }); P.hide[m.id] = now + 365 * 864e5; }
+  else if (kind === 'noahora') { push({ kind, dim: 'f', key: String(m.id), until: now + 30 * 864e5 }); P.hide[m.id] = now + 30 * 864e5; if (d0) push({ kind, dim: 'd', key: d0, until: now + 30 * 864e5 }); }
+  else return;
+  save();
+}
+const pfHidden = m => {
+  const P = S.pf; if (!P) return false; const u = P.hide[m.id]; if (u !== undefined && (u === 0 || u > Date.now())) return true;
+  return P.rej.some(r => r.dim === 'd' && pfAct(r) && (r.kind === 'nointeres' || r.kind === 'noahora') && dirsOf(m).includes(r.key));
+};
+// Vista unificada del perfil: capas estable, de forma y estilo, y temática con familias; cada afinidad con peso, confianza, evidencia y origen.
+function perfil(T) {
+  T = T || taste(); const tg = S.tgm || {}, ent = (dim, k, w) => { const e = S.pf.sg[dim + '|' + k], n = T.ev[dim + '|' + k] || 0; return { k, w: +w.toFixed(2), n, conf: +(n / (n + 3)).toFixed(2), rec: e ? e.t : null, src: e ? e.s : {} }; };
+  const top = (dim, n) => Object.entries(T[dim] || {}).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, w]) => ent(dim, k, w));
+  const forma = [];
+  for (const [k, w] of Object.entries(T.t || {})) if (w > 0 && tg[k] && tg[k].t === 'tecnica') forma.push(Object.assign(ent('t', k, w), { nombre: tg[k].n }));
+  for (const [key, e] of Object.entries(S.pf.sg)) if (key.startsWith('f|')) { const v = pfVal(e); if (v > .1) forma.push({ k: key.slice(2), nombre: ((GLOS.by || {})[key.slice(2)] || {}).n || key.slice(2), w: +v.toFixed(2), n: e.n, conf: +(e.n / (e.n + 3)).toFixed(2), rec: e.t, src: e.s }); }
+  forma.sort((a, b) => b.w - a.w);
+  const fam = {};
+  for (const [id, w] of Object.entries(T.th || {})) { if (w <= 0) continue; const x = TXI[String(id).replace(/^th:/, '')]; if (!x) continue; const f = fam[x.familia] || (fam[x.familia] = { f: x.familia, w: 0, temas: [] }); f.w += w; f.temas.push(Object.assign(ent('th', id, w), { nombre: x.nombre })); }
+  const familias = Object.values(fam).map(f => (f.temas.sort((a, b) => b.w - a.w), f.w = +f.w.toFixed(2), f)).sort((a, b) => b.w - a.w);
+  return { estables: { d: top('d', 10), g: top('g', 6), y: top('y', 4), c: top('c', 4), t: top('t', 10) }, forma: forma.slice(0, 8), temas: { familias }, rechazos: S.pf.rej.filter(pfAct) };
+}
 function taste() {
   const mu = meanRating(), sd = sdRating(), T = emptyT(), M = emptyT();
   const ents = Object.values(S.st).map(s => [s, weightOf(s, mu, sd)]).filter(x => x[1]);
@@ -4481,12 +4542,16 @@ function taste() {
   for (const [k, v] of Object.entries(S.learn.c || {})) add('c', k, v);
   for (const [k, v] of Object.entries(S.learn.t || {})) add('t', k, v);
   for (const [k, v] of Object.entries(S.learn.th || {})) add('th', k, v);
+  // señales de lectura y de duelo (perfil v3) y rechazos activos
+  for (const [key, e] of Object.entries(S.pf.sg)) { const [dim, k] = splitK(key); if (T[dim]) { const v = pfVal(e); if (Math.abs(v) > .02) add(dim, k, v); } }
+  for (const r of S.pf.rej) { if (!pfAct(r)) continue; if (r.kind === 'nointeres' && r.dim === 'd') add('d', r.key, -4); else if (r.kind === 'nogusto') for (const [dim, k] of r.at || []) if (T[dim]) add(dim, k, -.5); }
   // salteos: pasar rápido por varias películas del mismo director resta un poco (máx. −1,2)
   for (const [k, c] of Object.entries(S.skd || {})) if (c >= 2) add('d', k, -Math.min(1.2, (c - 1) * .3));
   // controles manuales: Siempre empuja fuerte, Nunca hunde, Pausar ignora la clave
   for (const key of Object.keys(S.ctl.si)) { const [dim, k] = splitK(key); if (T[dim]) T[dim][k] = Math.max(T[dim][k] || 0, 0) + 6; }
   for (const key of Object.keys(S.ctl.no)) { const [dim, k] = splitK(key); if (T[dim]) T[dim][k] = Math.min(T[dim][k] || 0, 0) - 8; }
   for (const key of Object.keys(S.ctl.ps)) { const [dim, k] = splitK(key); if (T[dim]) delete T[dim][k]; }
+  for (const r of S.pf.rej) if (pfAct(r) && r.kind === 'noahora' && r.dim === 'd' && T.d) delete T.d[r.key]; // «no por ahora»: el director se ignora por un tiempo
   for (const dim of DIMS) for (const [k, v] of Object.entries(T[dim])) T[dim][k] = CAPS[dim] * Math.tanh(v / CAPS[dim]);
   T.n = n; T.mass = [T.g, T.d, T.y, T.c].reduce((a, o) => a + Object.values(o).reduce((q, v) => q + Math.max(0, v), 0), 0);
   return T;
@@ -4614,7 +4679,7 @@ const PARTS = {
     const IC = { w: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>', l: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>', wl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/><path d="M12 7.5v5M9.5 10h5"/></svg>' };
     const tile = (k, ic, lb, on) => `<button class="tile ${k} ${on ? 'on' : ''}" data-a="${k}" aria-pressed="${!!on}"><i>${IC[k]}</i><span>${lb}</span></button>`;
     const tk = Array.from({ length: 11 }, (_, i) => `<u class="${i % 5 === 0 ? 'M' : ''}" style="left:${i * 10}%"></u>`).join('');
-    return `<div class="deck one">${tile('wl', '+', s.wl ? 'En tu watchlist' : 'Quiero verla', s.wl)}</div>`;
+    return `<div class="deck one">${tile('wl', '+', s.wl ? 'En tu watchlist' : 'Quiero verla', s.wl)}</div><button class="rjb" data-rj="1">No es para mí…</button>`;
   },
   src: m => (lbEntry(m) ? 'Datos de tu Letterboxd' : ''),
   scores: m => {
@@ -4787,10 +4852,12 @@ addEventListener('resize', onScroll);
 const dw = new Map(), dwDone = new Set(); let noSkipUntil = 0;
 const noSkip = () => { noSkipUntil = Date.now() + 2500; dw.clear(); };
 const touched = m => { const s = S.st[m.id] || {}; return !!(s.r || s.l || s.w || s.wl || s.f); };
+const dwTier = new Map();
 function dwellEnd(id, ms) {
   const m = F.get(id); if (!m || !USER) return;
+  { const tiers = [[4000, .08], [12000, .16], [30000, .26]], got = dwTier.get(id) || 0; let add = 0, g = got; for (let i = got; i < tiers.length; i++) if (ms >= tiers[i][0]) { add += tiers[i][1]; g = i + 1; } if (add) { dwTier.set(id, g); pfFilm(m, add, 'dw', ['d', 'th', 't', 'g']); save(); } } // permanencia por niveles (4 s, 12 s, 30 s)
   if (ms >= 7000 && !dwDone.has(id)) { dwDone.add(id); implicit(m, 1); const d = dirsOf(m)[0]; if (d && S.skd[d]) { S.skd[d] = Math.max(0, S.skd[d] - 1); save(); } }
-  else if (ms < 700 && Date.now() > noSkipUntil && !touched(m)) { const d = dirsOf(m)[0]; if (d) { S.skd[d] = Math.min(5, (S.skd[d] || 0) + 1); const ks = Object.keys(S.skd); if (ks.length > 200) delete S.skd[ks[0]]; } }
+  else if (ms < 700 && Date.now() > noSkipUntil && !touched(m)) { pfFilm(m, -.05, 'sk', ['d', 'th', 't']); const d = dirsOf(m)[0]; if (d) { S.skd[d] = Math.min(5, (S.skd[d] || 0) + 1); const ks = Object.keys(S.skd); if (ks.length > 200) delete S.skd[ks[0]]; } }
 }
 const io = new IntersectionObserver(es => es.forEach(x => {
   x.target.classList.toggle('in', x.isIntersecting);
@@ -4834,7 +4901,7 @@ const nodesOf = m => {
 // "Nunca" bloquea una película si alguno de sus nodos está marcado
 const INDIAN = /\((?:\d{4} )?(?:Hindi|Tamil|Telugu|Malayalam|Kannada|Bengali|Marathi|Punjabi|Gujarati|Bhojpuri|Odia|Assamese|Indian)(?:-language)? (?:film|TV)|Bollywood|Tollywood|Kollywood/i;
 const isIndian = m => m.country === 'Indian' || INDIAN.test(String(m.wikiTitle || '')) || INDIAN.test(String(m.title || ''));
-const blocked = m => isIndian(m) || nodesOf(m).some(([dim, k]) => S.ctl.no[ckey(dim, k)]);
+const blocked = m => isIndian(m) || nodesOf(m).some(([dim, k]) => S.ctl.no[ckey(dim, k)]) || pfHidden(m);
 const eraAff = (m, T) => { const d = decOf(m.year); if (!d) return 0; return (T.y[d] || 0) * .8 + ((T.y[String(+d - 10)] || 0) + (T.y[String(+d + 10)] || 0)) * .25; };
 const comboOf = (m, T) => { const dc = decOf(m.year); let v = 0; for (const g of m.genreIds || []) { if (dc) v += T.cb['g' + g + '|y' + dc] || 0; if (m.country) v += T.cb['g' + g + '|c' + m.country] || 0; } return v; };
 const affinity = (m, T) => (m.genreIds || []).reduce((a, g) => a + Math.max(0, T.g[g] || 0), 0) + dirsOf(m).reduce((a, d) => a + Math.max(0, T.d[d] || 0), 0) + Math.max(0, eraAff(m, T)) + Math.max(0, T.c[m.country] || 0)
@@ -5558,6 +5625,21 @@ $('#fsh').addEventListener('click', e => {
   else if (t.dataset.fclear) { S.fil = null; FREL = 0; $('#fsh').hidden = true; save(); resetFeed(); }
   else if (t.dataset.fclose) $('#fsh').hidden = true;
 });
+// Contexto y citas abiertos dentro de una ficha: interés por ese film y por su director/temas
+document.addEventListener('toggle', e => { const d = e.target; if (!d || d.tagName !== 'DETAILS' || !d.open || !USER) return; const a = d.closest('article[data-id]'); if (!a) return; const m = F.get(+a.dataset.id); if (!m) return; const k = d._pf || (d._pf = 1); if (d._pfd) return; d._pfd = 1; pfFilm(m, .18, /cita|lectura|read/i.test(d.className + ' ' + (d.querySelector('summary') || {}).textContent) ? 'ci' : 'cx', ['d', 'th', 't']); save(); }, true);
+// «No es para mí»: rechazo con matiz
+let RJM = null;
+function openRj(m) {
+  RJM = m; const d0 = dirsOf(m)[0], opts = [['nogusto', 'No me gustó esta película', 'No te la vuelvo a mostrar y resta un poco a lo que la define.'], ...(d0 ? [['nointeres', 'No me interesa ' + d0, 'Dejo de mostrar sus películas.']] : []), ['suficiente', 'Ya la vi y fue suficiente', 'No vuelve a aparecer en un año; no cambia tu gusto.'], ['noahora', 'No por ahora', 'La película y ' + (d0 || 'su director') + ' descansan 30 días.']];
+  $('#rjb').innerHTML = `<h3 class="fh">«${esc(m.title)}»</h3><p class="note">¿Qué querés decirme?</p>` + opts.map(([k, t, d]) => `<button class="rjo" data-rjk="${k}"><b>${esc(t)}</b><small>${esc(d)}</small></button>`).join('') + '<button class="vss" data-rjc="1">Cancelar</button>';
+  $('#rjs').hidden = false;
+}
+$('#rjs').addEventListener('click', e => {
+  if (e.target.id === 'rjs' || e.target.closest('[data-rjc]')) { $('#rjs').hidden = true; return; }
+  const b = e.target.closest('[data-rjk]'); if (!b || !RJM) return; const m = RJM; RJM = null; pfReject(m, b.dataset.rjk); $('#rjs').hidden = true;
+  Q = Q.filter(x => !blocked(x)); const a = main.querySelector(`article[data-id="${m.id}"]`); if (a) { a.style.transition = 'opacity .3s'; a.style.opacity = '.25'; setTimeout(() => { if (a.isConnected) a.remove(); }, 320); }
+  toast(b.dataset.rjk === 'nointeres' ? 'Anotado: no te muestro más a ese director.' : b.dataset.rjk === 'noahora' ? 'Anotado: descansa 30 días.' : b.dataset.rjk === 'suficiente' ? 'Anotado: no vuelve en un año.' : 'Anotado: no te gustó.');
+});
 /* ---------- acciones ---------- */
 function act(m, a, v) {
   const cur0 = st(m), s = S.st[m.id] = S.st[m.id] || {};
@@ -5604,8 +5686,9 @@ document.addEventListener('click', e => {
   const chip = t.closest('.chip');
   if (chip) { chip.classList.toggle('on'); if (chip.parentNode.id === 'cd') { if (chip.classList.contains('on')) openDir(chip.dataset.v); else toast('Quitado: ' + chip.dataset.v); } return; }
   const b = t.closest('[data-a]');
+  { const rj = t.closest('[data-rj]'); if (rj && m) { openRj(m); return; } }
   if (b && m) { act(m, b.dataset.a); return; }
-  const tg = t.closest('[data-tag]'); if (tg) { if (m) implicit(m, 1); openTag(tg.dataset.tag, tg.dataset.why || (m ? `Es una etiqueta de «${m.title}», que estabas viendo.` : ''), m); return; }
+  const tg = t.closest('[data-tag]'); if (tg) { { const id = tg.dataset.tag; if (id && !/^(autor:|gen:)/.test(id)) { pfSig(id.startsWith('th:') ? 'th' : 't', id, .35, 'tg'); } } if (m) implicit(m, 1); openTag(tg.dataset.tag, tg.dataset.why || (m ? `Es una etiqueta de «${m.title}», que estabas viendo.` : ''), m); return; }
   const lbb = t.closest('[data-lb]');
   if (lbb && m) { implicit(m, 1); openZoom(m, +lbb.dataset.lb); return; }
   const lk = t.closest('.txt, .vtile'); if (lk && m && !lk.closest('.read')) implicit(m, 2);
@@ -6520,7 +6603,7 @@ function dpList(fl) {
     + (un ? `<div class="sh2">Una infravalorada</div><div class="dun">${dpPoster(un)}<span><b>${esc(un.title)}</b><small>${un.year && !String(un.desc || '').includes(un.year) ? esc(un.year) + ' · ' : ''}${esc(un.desc || '')}</small><p>${esc(un.why)}.</p></span></div>` : '');
 }
 async function openDirPanel(name) {
-  const tok = ++dpTok;
+  const tok = ++dpTok; pfSig('d', name, .45, 'pa');
   if (!dpOpen) { dpY = window.scrollY; try { history.pushState({ dp: 1 }, ''); } catch (_) {} }
   dpOpen = true; closeInf && closeInf(); tsh.hidden = true; dsh.hidden = true;
   document.body.classList.remove('dpc'); document.body.classList.add('dpo'); document.documentElement.classList.add('dpo');
@@ -6803,6 +6886,7 @@ function vsEloPair(kind, wk, lk, wInit, lInit) {
   S.vs.last[kind + '|' + wk] = dw; S.vs.last[kind + '|' + lk] = dl;
 }
 function vsApply(W, L, bonus) {
+  try { pfDuel(W, L, bonus); } catch (_) {}
   S.vs.last = {}; setTimeout(vsHead, 0);
   const info = m => ({ t: m.title, y: m.year, p: m.poster || m.posterHD, d: m.directors[0] || null, g: m.genreIds || [], c: m.country || null });
   vsEloPair('f', String(W.id), String(L.id), info(W), info(L));
@@ -7069,7 +7153,7 @@ function openGl(id, m) {
   gsh.hidden = false; gsh.scrollTop = 0;
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('.gt, .lnk[data-gt]'); if (g && g.dataset.gt) { e.preventDefault(); e.stopPropagation(); const a = g.closest('article[data-id]'); openGl(g.dataset.gt, a ? F.get(+a.dataset.id) : null); return; }
+  const g = e.target.closest('.gt, .lnk[data-gt]'); if (g && g.dataset.gt) { try { const o = GLOS.by[g.dataset.gt]; if (o) pfSig(/^t[eé]cnica|estilo|lenguaje|forma/i.test(o.c || '') ? 'f' : 'th', /^t[eé]cnica|estilo|lenguaje|forma/i.test(o.c || '') ? o.id : null, .3, 'gl'); } catch (_) {} e.preventDefault(); e.stopPropagation(); const a = g.closest('article[data-id]'); openGl(g.dataset.gt, a ? F.get(+a.dataset.id) : null); return; }
   if (e.target === gsh || e.target.closest('#gclose')) { closeGl(); return; }
   const inf = e.target.closest('[data-inf]'); if (inf) { const a = inf.closest('article[data-id]'), m = a && F.get(+a.dataset.id); if (m) { e.stopPropagation(); openInf(m); } }
 }, true);
