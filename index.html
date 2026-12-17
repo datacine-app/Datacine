@@ -5341,11 +5341,24 @@ async function loadMore() {
     setMore(added ? '' : 'No encontré más films nuevos con tus filtros. Probá cambiar géneros o directores en Cuenta → Ajustes.');
     if (Q.length < 12) setTimeout(() => { if (!busy && USER) fillQueue().catch(() => {}); }, 400); // precarga del próximo lote
     ended = !added;
-  } catch (_) { setMore('No pude cargar más. Tocá acá para reintentar.'); }
+  } catch (_) { setMore('Reintentando…'); }
   finally { busy = false; clearTimeout(wt); document.querySelectorAll('.itl .iw').forEach(n => n.remove()); }
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting && !ended) loadMore(); }, { rootMargin: '2400px' }).observe($('#more'));
 $('#more').addEventListener('click', () => { ended = false; loadMore(); });
+/* Todo se carga solo: el scroll pide más películas antes de llegar al final y las listas de Cuenta muestran más al acercarse. No hace falta tocar nada. */
+let moreEndAt = 0;
+function autoMore() {
+  if (!USER || !ready || document.hidden) return;
+  const h = innerHeight;
+  if (VIEW === 'scroll' && $('#onb').hidden && !busy) {
+    const r = $('#more').getBoundingClientRect();
+    if (r.top < h + 2400 && (!ended || Date.now() - moreEndAt > 7000)) { if (ended) ended = false; loadMore().finally(() => { if (ended) moreEndAt = Date.now(); }); return; }
+  }
+  if (VIEW === 'acc') { const b = document.querySelector('#acc [data-more]'); if (b && b.offsetParent !== null && b.getBoundingClientRect().top < h + 500) b.click(); }
+}
+addEventListener('scroll', autoMore, { passive: true }); setInterval(autoMore, 1200);
+
 function resetFeed() {
   fltLabel(); FG++; busy = false; EU.clear();
   main.textContent = ''; F.clear(); Q = []; recent = []; recentM = []; picks = 0; sinceAux = 0; sinceItl = 0; itlSeen.clear(); itlViews = 0; itlLast = 0; lastId = null; ended = false; SEED = (Math.random() * 4294967296) >>> 0; noSkip(); save(); window.scrollTo(0, 0); loadMore();
@@ -5599,7 +5612,7 @@ $('#ago').onclick = async () => {
   finally { $('#ago').disabled = false; }
 };
 function afterLogin() {
-  updateWl(); setView('scroll');
+  updateWl(); setView('scroll'); setTimeout(() => vsResolveAll(), 5000);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (_) {}
   if (!Object.keys(S.lb || {}).length && !S.lbAsk) { S.lbAsk = 1; save(); LBFIRST = true; lbStats(); lbu.value = S.lbUser || ''; lbLink(); showStep('st1'); return; } // lo primero: los datos de Letterboxd
   enterApp();
@@ -6532,17 +6545,41 @@ let VSREC = [];
 const vsSeen = () => Object.values(S.vw).filter(m => m && m.id != null && m.title);
 let VSRES = false;
 // Resuelve (busca en Wikipedia) películas de tu Letterboxd que todavía no tienen ficha, en segundo plano y de a 8
-async function vsResolve() {
+async function vsResolve(n) {
   if (VSRES) return; VSRES = true;
   try {
     if (!S.vs.res) S.vs.res = {};
-    const res = S.vs.res, lbs = Object.entries(S.lb).filter(([k, e]) => e.w && e.n && !(k in res)).sort(() => Math.random() - .5).slice(0, 8);
+    const res = S.vs.res, lbs = Object.entries(S.lb).filter(([k, e]) => e.w && e.n && !(k in res)).sort(() => Math.random() - .5).slice(0, n || 8);
     await Promise.all(lbs.map(async ([k, e]) => {
       try { const r = await api('/api/search?q=' + encodeURIComponent(e.n + ' ' + e.y)), m = (r.items || []).find(x => String(x.year) === String(e.y) && (vsSame(e.n, x.title) || vsSame(e.n, x.sub))); res[k] = m ? snap(m) : 0; } catch (_) {}
     }));
     if (lbs.length) save();
   } catch (_) {}
   VSRES = false;
+}
+
+// Busca en segundo plano TODAS las películas vistas de tu Letterboxd (de a 10) para que duelos y torneos usen todo lo que viste, sin tocar nada
+let VSALL = false, TNWAIT = 0;
+// si abriste Duelos o Torneo antes de que estén listas tus películas, se arma solo apenas hay suficientes
+function vsRetry() {
+  if (VIEW !== 'vs') return;
+  if (S.vs.mode === 't') { if (TNWAIT && !S.vs.t && vsPoolAll().length >= 16) { TNWAIT = 0; tnStart(); } }
+  else if (!(VSP && VSP.length) && vsPoolAll().length >= vsN()) vsPair();
+}
+const vsPend = () => Object.entries(S.lb || {}).filter(([k, e]) => e && e.w && e.n && e.y && !(k in (S.vs.res || {}))).length;
+function vsProg() { const el = $('#vsprog'); if (!el) return; const tot = Object.values(S.lb || {}).filter(e => e && e.w && e.n && e.y).length, p = vsPend(); el.textContent = p ? `Preparando tus películas vistas… ${tot - p} de ${tot}` : ''; }
+async function vsResolveAll() {
+  if (VSALL || !USER) return; VSALL = true; const u = USER;
+  try {
+    let fails = 0;
+    while (USER === u && vsPend()) {
+      while (VSRES) await new Promise(r => setTimeout(r, 400));
+      const before = vsPend(); await vsResolve(10); vsProg(); vsRetry();
+      if (vsPend() >= before) { if (++fails >= 4) break; await new Promise(r => setTimeout(r, 2500)); } else fails = 0;
+      await new Promise(r => setTimeout(r, 150));
+    }
+  } catch (_) {}
+  VSALL = false; vsProg(); vsRetry();
 }
 async function vsFill() {
   if (VSFETCH || VSQ.length >= 6) return; VSFETCH = true;
@@ -6639,7 +6676,7 @@ async function tnStart() {
   const box = $('#vsc'); box.innerHTML = '<p class="note">Armando el torneo…</p>';
   await repairPosters(vsPoolAll());
   if (vsPoolAll().length < 16) { for (let k = 0; k < 4 && vsPoolAll().length < 16; k++) await vsResolve(); }
-  const pool = vsPoolAll(); if (pool.length < 16) { box.innerHTML = `<p class="note">Para un torneo hacen falta 16 películas vistas y tenés ${pool.length}. Marcá más como vistas (o importá tu Letterboxd).</p><button class="btn" data-tnew="1">Reintentar</button><button class="vss vsn" data-tback="1">Volver</button>`; return; }
+  const pool = vsPoolAll(); if (pool.length < 16) { box.innerHTML = `<p class="note">Para un torneo hacen falta 16 películas vistas y tenés ${pool.length}. Marcá más como vistas (o importá tu Letterboxd).</p><button class="btn" data-tnew="1">Reintentar</button><button class="vss vsn" data-tback="1">Volver</button>`; TNWAIT = 1; return; }
   const cur = shuf(pool).slice(0, 16);
   S.vs.t = { round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1 }; save(); tnDraw();
 }
@@ -6762,7 +6799,7 @@ function tnHist() {
     + (H.length ? H.map((h, ix) => `<details class="tnd" ${ix === 0 ? 'open' : ''}><summary><b>${esc(h.champ.t)}</b> <small>${h.name ? esc(h.name) + ' · ' : ''}campeón · ${new Date(h.ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}</small></summary>`
       + TRN.map((nm, r) => { const ms = (h.m || []).filter(m => m.r === r); return ms.length ? `<div class="sh2">${nm}</div>` + ms.map(mt).join('') : ''; }).join('') + ((h.pts || []).length ? '<div class="sh2">Puntos sumados</div>' + h.pts.map(([t0, v]) => `<div class="tnm"><span class="w">${esc(t0)}</span><i></i><span class="${v >= 0 ? 'up' : 'dn'}" style="opacity:1">${v >= 0 ? '+' : ''}${v}</span></div>`).join('') : '') + '</details>').join('') : '<p class="note">Todavía no terminaste ningún torneo.</p>');
 }
-function vsModeBar() { const m = S.vs.mode, n = vsN(); $('#vsm').innerHTML = `<div class="vsf"><button data-vsmode="d" class="${m === 'd' ? 'on' : ''}">Duelos</button><button data-vsmode="t" class="${m === 't' ? 'on' : ''}">Torneo</button></div>${m === 't' ? '' : `<div class="vsq"><span>Films por duelo</span>${[2, 3].map(k => `<button data-vsqn="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}</div>`}`; }
+function vsModeBar() { const m = S.vs.mode, n = vsN(); setTimeout(vsProg, 0); $('#vsm').innerHTML = `<p class="fine" id="vsprog" style="text-align:center;margin:0 0 6px"></p><div class="vsf"><button data-vsmode="d" class="${m === 'd' ? 'on' : ''}">Duelos</button><button data-vsmode="t" class="${m === 't' ? 'on' : ''}">Torneo</button></div>${m === 't' ? '' : `<div class="vsq"><span>Films por duelo</span>${[2, 3].map(k => `<button data-vsqn="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}</div>`}`; }
 function vsSkip(i) {
   if (!VSP || VSBUSY) return; const m = VSP[i]; VSREC.push(m.id);
   const o = vsTake(VSP[(i + 1) % VSP.length]); if (!o) { vsFill().then(vsPair); return; } VSP[i] = o; vsDraw(); vsFill();
@@ -6780,7 +6817,7 @@ function vsTable() {
   $('#vst').innerHTML = `<div class="vsf"><button data-vst="f" class="${k === 'f' ? 'on' : ''}">Films</button><button data-vst="d" class="${k === 'd' ? 'on' : ''}">Directores</button></div>${rows.length ? '<p class="fine vsnote">Cómo funciona: todos los films y directores empiezan en 1500 puntos. Cuando elegís uno, sube y el otro baja; si le ganás a alguien mejor ubicado, sumás más. El torneo da puntos extra por ronda. El director de la película ganadora también sube. Entre paréntesis: duelos ganados y perdidos. Este ranking también orienta tus recomendaciones.</p>' : ''}`
     + (rows.length ? `<table class="vtb"><tbody>${rows.slice(0, lim).map(([key, e], i) => `<tr class="${S.vs.last[k + '|' + key] ? 'chg' : ''}"><td class="r">${i + 1}</td>${k === 'f' ? `<td>${e.p ? `<img src="${esc(stdThumb(e.p, 120))}" ${stdThumb(e.p, 120) !== e.p ? `data-fb="${esc(e.p)}"` : ''} data-pid="${esc(key)}" data-pk="f" alt="Póster de ${esc(e.t)}" decoding="async">` : `<span class="vph2">${esc(String(e.t || '?').slice(0, 1))}</span>`}</td><td><b>${esc(e.t)}</b><small>${esc(e.y || '')}${e.d ? ' · ' + esc(e.d) : ''} · ${wl(e)}</small></td>` : `<td colspan="2"><b>${esc(key)}</b><small>${wl(e)}</small></td>`}<td class="e">${e.r}${dl(key)}</td></tr>`).join('')}</tbody></table>${rows.length > lim ? '<button class="vss vsn" data-vsall="1">Ver todos</button>' : ''}` : '<p class="note">Todavía no hay duelos. Elegí una película arriba para empezar la tabla.</p>');
 }
-function vsOpen() { if (S.vs.mode === 'q') S.vs.mode = 'd'; vsHead(); vsModeBar(); if (S.vs.mode !== 't') vsTable(); if (S.vs.mode === 't') tnDraw(); else if (VSP && VSP.length === vsN()) vsDraw(); else vsPair(); }
+function vsOpen() { vsResolveAll(); if (S.vs.mode === 'q') S.vs.mode = 'd'; vsHead(); vsModeBar(); if (S.vs.mode !== 't') vsTable(); if (S.vs.mode === 't') tnDraw(); else if (VSP && VSP.length === vsN()) vsDraw(); else vsPair(); }
 $('#vsv').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.vsmode) { S.vs.mode = t.dataset.vsmode === 't' ? 't' : 'd'; VSP = null; save(); vsOpen(); }
