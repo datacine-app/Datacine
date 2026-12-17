@@ -750,11 +750,12 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
 #ldt .ldn{color:#e8b04a;font-weight:700}
 .pd .pdph{width:54px;height:54px;flex:none;border-radius:50%;overflow:hidden;background:#1c2228;display:grid;place-items:center;font:700 22px Georgia,serif;color:#8a96a0}.pd .pdph img{width:100%;height:100%;object-fit:cover}
 .q .cx{font-size:11.5px;color:#9fb0bb;margin:2px 0 6px;font-style:italic}.q .por b{color:#f1ece2}
+.brand{display:flex;gap:6px;align-items:center}.fltr{background:transparent;color:#e8b04a;border-color:#e8b04a;max-width:none}.flt.on{max-width:34vw}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><button class="ib flt" id="flt">Elegir por ▾</button></div>
+  <div class="brand"><button class="ib flt" id="flt">Elegir por ▾</button><button class="ib flt fltr" id="fltr" hidden>✕ Reiniciar</button></div>
   <div class="cur" id="cur"></div>
   <div id="logo" aria-label="DATACINE"><b>DATA</b><b class="c">CINE</b></div>
   <div class="hr">
@@ -2972,9 +2973,8 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
       if (rows && rows.length) {
         const meta = new Map();
         for (const r of rows) { const t = r.t.value, yr = +String(r.d.value).slice(0, 4), cn = QCN[String(r.c.value).split('/').pop()]; if (!meta.has(t)) meta.set(t, { yr, c: new Set() }); const m = meta.get(t); m.yr = Math.min(m.yr, yr); if (cn) m.c.add(cn); }
-        const titles = [...meta.keys()].sort(() => Math.random() - .5).slice(0, 40);
-        for (let i = 0; i < titles.length; i += 20) {
-          const r = await wget({ ...SUMMARY, titles: titles.slice(i, i + 20).join('|') }).catch(() => null);
+        const titles = [...meta.keys()].sort(() => Math.random() - .5).slice(0, 30), chunks = [titles.slice(0, 15), titles.slice(15)].filter(a => a.length);
+        for (const r of await Promise.all(chunks.map(ch => wget({ ...SUMMARY, titles: ch.join('|') }).catch(() => null)))) { // en paralelo
           for (const x of pagesOf(r || {}, 0, 40, 0)) { const m = meta.get(x.wikiTitle); if (!m) continue; x.year = x.year || m.yr; x.wdYear = m.yr; x.country = c.length ? [...m.c].find(k => c.includes(k)) || null : (x.country || [...m.c][0] || null); items.push(x); }
         }
       }
@@ -2990,7 +2990,7 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
     }
     items = items.filter(x => inDec(x, y) && (!c.length || d0 || (x.country && inCty(x, c)))); // verificación final: TODOS los filtros
     items.forEach(x => { x.src = 'fil'; });
-    await resolvePosters(items).catch(() => {});
+    await resolvePosters(items.slice(0, 8)).catch(() => {}); // solo los primeros: el resto se resuelve mientras se mira
     return { items };
   }
   function readingOf(t) {
@@ -5040,7 +5040,7 @@ async function fillQueue0(force) {
     }
   }
   // los 3 candidatos con más puntaje cargan etiquetas y temas, así el ranking los ve
-  if (mass >= 3) { T = taste(); await Promise.all(Q.filter(m => !m.tags).map(m => [m, score(m, T)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => facets(x[0]))); Q = Q.filter(m => !blocked(m)); }
+  if (mass >= 3 && FQMIN > 3) { T = taste(); await Promise.all(Q.filter(m => !m.tags).map(m => [m, score(m, T)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => facets(x[0]))); Q = Q.filter(m => !blocked(m)); }
 }
 /* Mezcla de exploración/explotación: ~65% afinidad alta · ~20% vecinas del grafo · ~10% sorpresas de calidad (canon, época, género) · ~5% completar listas/temas.
    Si descartás sugerencias o activás "Explorar fuera de mi gusto", se desplaza hacia la exploración. Sin gusto definido (arranque en frío) explora más. */
@@ -5454,7 +5454,7 @@ const LDRE = new RegExp(LDSEC.slice().sort((x, y) => y.length - x.length).map(n 
 let LDTI = Math.floor(Math.random() * LDTIPS.length), LDTT = 0;
 function ldTip() { const t = $('#ldt'); if (!t || $('#ldov').hidden) return; if (Date.now() - LDTT < 4500 && t.textContent) return; LDTT = Date.now(); t.classList.add('out'); setTimeout(() => { t.innerHTML = ldHi(LDTIPS[LDTI++ % LDTIPS.length]); t.classList.remove('out'); }, 350); }
 setInterval(ldTick, 250); setInterval(ldTip, 600);
-const ldFirst = a => ldImgs([a], 1800).then(() => { LDREADY = true; ldTick(); }); // apenas está lista la primera película, se va la pantalla de carga
+const ldFirst = a => ldImgs([a], 1000).then(() => { LDREADY = true; ldTick(); }); // apenas está lista la primera película, se va la pantalla de carga
 const ldImgs = (els, ms) => Promise.race([new Promise(r => setTimeout(r, ms || 4000)), Promise.all([...els].flatMap(a => [...a.querySelectorAll('img')]).map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })))]);
 async function loadMore() {
   if (busy || !ready || !USER || !$('#onb').hidden || Date.now() < (loadMore._cool || 0)) return;
@@ -5462,7 +5462,7 @@ async function loadMore() {
   const wasEmpty = !main.querySelector('article[data-id]');
   const wt = 0;
   try {
-    FQMIN = wasEmpty ? 6 : 14; await fillQueue(); FQMIN = 14; if (fNorm(S.fil)) Q = Q.filter(okFil); prefetchQ();
+    FQMIN = wasEmpty ? 3 : 14; await fillQueue(); FQMIN = 14; if (fNorm(S.fil)) Q = Q.filter(okFil); prefetchQ();
     let added = 0, refills = 0, skips = 0; const gen = FG;
     while (added < 5) {
       if (gen !== FG) break; // cambió el filtro mientras cargaba: este lote ya no vale
@@ -5523,7 +5523,7 @@ const fParts = f => f ? ['y', 'c', 'th', 'ci'].flatMap(k => f[k].map(v => [k, v,
 let FLT = null, FREL = 0, FTAB = 'y';
 function fltLabel() {
   const b = $('#flt'); if (!b) return; const f = fNorm(S.fil), pr = fParts(f);
-  b.textContent = !pr.length ? 'Elegir por ▾' : pr.length <= 2 ? pr.map(x => x[2]).join(' + ') + ' ▾' : pr.length + ' filtros ▾'; b.classList.toggle('on', !!pr.length);
+  b.textContent = !pr.length ? 'Elegir por ▾' : pr.length <= 2 ? pr.map(x => x[2]).join(' + ') + ' ▾' : pr.length + ' filtros ▾'; b.classList.toggle('on', !!pr.length); const r = $('#fltr'); if (r) r.hidden = !pr.length;
 }
 function fltDraw() {
   const box = $('#fshb'), f = FLT, sel = (k, v) => f[k].includes(v), pr = fParts(f);
@@ -5539,6 +5539,7 @@ function fltDraw() {
   const act = pr.length ? `<div class="fact"><span>Combinás:</span>${pr.map(([k, v, n]) => `<button class="tg on" data-frm="${k}|${esc(v)}">${esc(n)} ✕</button>`).join('')}</div><p class="note">Se piden todos a la vez: por ejemplo Años 1950 + Francia.</p>` : '';
   box.innerHTML = `<h3 class="fh">Descubrir por…</h3><div class="vsf fk">${Object.entries(FNAME).map(([k, n]) => `<button data-ftab="${k}" class="${FTAB === k ? 'on' : ''}">${n}${f[k].length ? ' (' + f[k].length + ')' : ''}</button>`).join('')}</div>${act}${body}<button class="cta" data-fapply="1">${pr.length ? 'Ver films' : 'Elegí al menos un filtro'}</button><button class="vss" data-fclear="1">Quitar todos los filtros</button><button class="vss" data-fclose="1">Cerrar</button>`;
 }
+$('#fltr').addEventListener('click', () => { S.fil = null; FREL = 0; $('#fsh').hidden = true; save(); resetFeed(); toast('Filtros reiniciados.'); });
 $('#flt').addEventListener('click', () => { const f = fNorm(S.fil); FLT = f ? JSON.parse(JSON.stringify(f)) : fEmpty(); $('#fsh').hidden = false; fltDraw(); });
 let fsT = 0;
 document.addEventListener('input', e => {
