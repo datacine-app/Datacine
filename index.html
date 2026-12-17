@@ -731,6 +731,10 @@ header #cur{display:none!important}
 #acct .at em{position:static;background:transparent;color:inherit;opacity:.6;padding:0;font-size:10px}
 #acct .at.on em{background:transparent;opacity:.9}
 .acch{margin-top:0}.accd{margin:10px 16px 8px;font-size:12.5px;color:var(--tx)}
+
+.ach.lk{opacity:.45}.ach .ai{display:none}.ach b{font-size:14px}
+.tnspec{display:block;width:100%;margin-top:10px}
+.eloh{margin:14px 0 8px}
 </style>
 </head>
 <body>
@@ -6569,7 +6573,7 @@ async function vsResolve(n) {
 }
 
 // Busca en segundo plano TODAS las películas vistas de tu Letterboxd (de a 10) para que duelos y torneos usen todo lo que viste, sin tocar nada
-let VSALL = false, TNWAIT = 0;
+let VSALL = false, TNWAIT = 0, TNLOG = false;
 // si abriste Duelos o Torneo antes de que estén listas tus películas, se arma solo apenas hay suficientes
 function vsRetry() {
   if (VIEW !== 'vs') return;
@@ -6719,24 +6723,22 @@ const TLOGROS = [
 ];
 const ACH_BONUS = 100;
 const tnAchPool = a => vsPoolAll().filter(m => m && (m.poster || m.posterHD) && (a.tipo === 'dir' ? dirsOf(m).some(d => bnorm(d) === bnorm(a.n)) : (+m.year >= +a.k && +m.year < +a.k + 10)));
-const ACH_MAX = 3; // máximo de veces por director
+const ACH_SEEN = k => new Set((S.vs.achSeen && S.vs.achSeen[k]) || []); // films que ya dieron Elo en ese torneo
 function tnAchHtml() {
-  const card = a => { const r = S.vs.ach[a.k], dir = a.tipo === 'dir', used = r ? r.n : 0, have = tnAchPool(a).length, locked = (dir && used >= ACH_MAX) || have < 16;
-    const sub = dir ? (used ? (locked ? 'Completo · 3 de 3 · último campeón: ' : used + ' de ' + ACH_MAX + ' · último campeón: ') + esc(r.champ) : 'Hasta ' + ACH_MAX + ' veces · +' + ACH_BONUS + ' la primera vez')
-      : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) : 'Se puede repetir · +' + ACH_BONUS + ' la primera vez');
-    return `<button class="ach ${r ? 'got' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><span class="ai">${r ? '🏆' : a.ic}</span><b>${esc(a.n)}</b><small>${have < 16 ? 'Vistas: ' + have + ' de 16' : sub}</small></button>`; };
+  const card = a => { const r = S.vs.ach[a.k], used = r ? r.n : 0, have = tnAchPool(a).length, locked = have < 16, fresh = have - ACH_SEEN(a.k).size;
+    const sub = locked ? 'Todavía no disponible' : (used ? 'Jugado ' + used + (used === 1 ? ' vez' : ' veces') + ' · último campeón: ' + esc(r.champ) + (fresh >= 16 ? '' : '') : 'Primera vez: +' + ACH_BONUS + ' puntos');
+    return `<button class="ach ${r ? 'got' : ''} ${locked ? 'lk' : ''}" data-tach="${a.k}" ${locked ? 'disabled' : ''}><b>${esc(a.n)}</b><small>${sub}</small></button>`; };
   const done = TLOGROS.filter(a => S.vs.ach[a.k]).length, grp = tp => TLOGROS.filter(a => a.tipo === tp).map(card).join('');
-  return `<div class="sh2">Logros (${done} de ${TLOGROS.length})</div><p class="note">Torneos de 16 películas que viste de ese director o de esa década. Se habilitan cuando tenés 16. Cada director se puede jugar hasta 3 veces; las décadas, las que quieras.</p><div class="sh2">Por director</div><div class="achg">${grp('dir')}</div><div class="sh2">Por década</div><div class="achg">${grp('dec')}</div>`;
+  return `<div class="tnh"><span>Directores y épocas</span><button class="vss" data-tback="1">Volver</button></div><p class="note">Torneos de 16 películas que viste de ese director o de esa década (${done} de ${TLOGROS.length} completados). Se pueden jugar infinitas veces: cada vez se eligen films distintos si los tenés. Los puntos de Elo de un film cuentan solo la primera vez que juega ahí.</p><div class="sh2">Por director</div><div class="achg">${grp('dir')}</div><div class="sh2">Por época</div><div class="achg">${grp('dec')}</div>`;
 }
 async function tnStartAch(key) {
   const a = TLOGROS.find(x => x.k === key); if (!a) return;
-  if (a.tipo === 'dir' && S.vs.ach[key] && S.vs.ach[key].n >= ACH_MAX) return;
   const box = $('#vsc'); box.innerHTML = `<p class="note"><i class="spin"></i>Armando el ${a.tipo === 'dir' ? 'torneo de ' : 'torneo de los '}${esc(a.n)}…</p>`;
   await repairPosters(vsPoolAll()); for (let k = 0; k < 3 && tnAchPool(a).length < 16; k++) await vsResolve();
   const items = tnAchPool(a);
   if (items.length < 16) { box.innerHTML = `<p class="note">Este torneo usa solo películas que viste: ${a.tipo === 'dir' ? 'de ' + esc(a.n) : 'de los ' + esc(a.n)}. Tenés ${items.length} y hacen falta 16.</p><button class="vss vsn" data-tback="1">Volver</button>`; return; }
-  const cur = shuf(items).slice(0, 16);
-  S.vs.t = { round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1, ach: key, name: a.tipo === 'dir' ? a.n : 'Años ' + a.n.replace('Años ', '') }; save(); tnDraw();
+  const sn = ACH_SEEN(key), cur = shuf(items.filter(m => !sn.has(String(m.id)))).concat(shuf(items.filter(m => sn.has(String(m.id))))).slice(0, 16); shuf(cur);
+  S.vs.t = { round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1, ach: key, seen: [...sn], name: a.tipo === 'dir' ? a.n : 'Años ' + a.n.replace('Años ', '') }; save(); tnDraw();
 }
 function tnBr(t) { // llaves de torneos empezados antes de esta versión
   if (t.br) return;
@@ -6778,7 +6780,8 @@ function tnDraw() {
 }
 function tnDraw0() {
   const box = $('#vsc'), t = S.vs.t;
-  if (!t) { box.innerHTML = `<div class="tnc"><h3>Torneo de 16</h3><p class="note">16 películas que viste, al azar, en eliminación directa. Cada ronda que ganás suma puntaje a la tabla: Octavos +${TBON[0]}, Cuartos +${TBON[1]}, Semifinal +${TBON[2]}, Final +${TBON[3]} (al film y a su director), además del Elo normal de cada partido.</p><button class="cta" data-tnew="1">Empezar torneo libre</button>${(S.vs.camp || []).length ? '<p class="tnl">Campeones anteriores: ' + S.vs.camp.slice(-5).reverse().map(c => esc(c.t)).join(' · ') + '</p>' : ''}</div>${tnAchHtml()}`; return; }
+  if (!t && TNLOG) { box.innerHTML = tnAchHtml(); return; }
+  if (!t) { box.innerHTML = `<div class="tnc"><h3>Torneo de 16</h3><p class="note">16 películas que viste, al azar, en eliminación directa. Cada ronda que ganás suma puntaje a la tabla: Octavos +${TBON[0]}, Cuartos +${TBON[1]}, Semifinal +${TBON[2]}, Final +${TBON[3]} (al film y a su director), además del Elo normal de cada partido.</p><button class="cta" data-tnew="1">Empezar torneo libre</button><button class="btn tnspec" data-tlog="1">Torneos por director o época</button>${(S.vs.camp || []).length ? '<p class="tnl">Campeones anteriores: ' + S.vs.camp.slice(-5).reverse().map(c => esc(c.t)).join(' · ') + '</p>' : ''}</div>`; return; }
   if (t.done) {
     const c = t.champ, img = c.poster || c.posterHD;
     box.innerHTML = `<div class="tnc"><div class="tnw">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tns"><p class="pts">🏆 Campeón</p><h3>${esc(c.title)}</h3><p class="note">${esc(c.year || '')}${c.directors[0] ? ' · ' + esc(c.directors[0]) : ''}${t.fin ? '<br>Finalista: ' + esc(t.fin.title) : ''}</p><button class="cta" data-tmenu="1">Empezar otro torneo</button></div></div>${t.achNew ? `<p class="pts">🏆 ¡Logro desbloqueado! +${t.achNew} al campeón</p>` : ''}<p class="pts">+${TBON.reduce((a, b) => a + b, 0)} de puntaje de torneo para el campeón</p>${tnTotals(t)}</div>`; return;
@@ -6791,10 +6794,17 @@ function tnDraw0() {
 function tnPick(i) {
   const t = S.vs.t; if (!t || t.done || VSBUSY) return; VSBUSY = true;
   const a = t.cur[t.idx * 2], b = t.cur[t.idx * 2 + 1], W = i ? b : a, L = i ? a : b;
-  const k = t.idx; vsApply(W, L, TBON[t.round]); t.next.push(W); t.idx++; tnBr(t); t.br[t.round + 1][k] = W; t.last = { r: t.round + 1, k };
+  const k = t.idx, sn = t.ach ? new Set(t.seen || []) : null, wS = sn && sn.has(String(W.id)), lS = sn && sn.has(String(L.id)), dW0 = W.directors[0], dL0 = L.directors[0];
+  const cp = (kind, key) => { const r = vsRow(kind, key); return { r: r.r, n: r.n, w: r.w }; }, rs = (kind, key, o) => { const r = vsRow(kind, key); r.r = o.r; r.n = o.n; r.w = o.w; };
+  const sW = wS ? cp('f', String(W.id)) : null, sL = lS ? cp('f', String(L.id)) : null, sdW = dW0 && wS ? cp('d', dW0) : null, sdL = dL0 && lS ? cp('d', dL0) : null;
+  vsApply(W, L, TBON[t.round]);
+  if (wS) { rs('f', String(W.id), sW); delete S.vs.last['f|' + W.id]; }
+  if (lS) { rs('f', String(L.id), sL); delete S.vs.last['f|' + L.id]; }
+  if (sdW) { rs('d', dW0, sdW); delete S.vs.last['d|' + dW0]; }
+  if (sdL && dL0 !== dW0) { rs('d', dL0, sdL); delete S.vs.last['d|' + dL0]; } t.next.push(W); t.idx++; tnBr(t); t.br[t.round + 1][k] = W; t.last = { r: t.round + 1, k };
   t.pts = t.pts || {}; for (const m of [W, L]) { const e = t.pts[m.id] || (t.pts[m.id] = { t: m.title, y: m.year, p: m.poster || m.posterHD || '', v: 0 }); e.v += S.vs.last['f|' + m.id] || 0; }
   (t.log = t.log || []).push({ r: t.round, a: { t: a.title, y: a.year }, b: { t: b.title, y: b.year }, w: i });
-  if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW) vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
+  if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { S.vs.achSeen = S.vs.achSeen || {}; S.vs.achSeen[t.ach] = [...new Set([...(S.vs.achSeen[t.ach] || []), ...(t.br[0] || []).map(m => String(m.id))])]; const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW) vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
     S.vs.hist.push({ name: t.name || '', ts: Date.now(), champ: { t: W.title, y: W.year }, fin: { t: L.title, y: L.year }, m: t.log, pts: Object.values(t.pts).map(e => [e.t, e.v]).sort((a, b) => b[1] - a[1]) }); S.vs.hist = S.vs.hist.slice(-30); }
   else if (t.idx * 2 >= t.cur.length) { t.cur = t.next; t.next = []; t.round++; t.idx = 0; }
   save(); tnBracket();
@@ -6824,7 +6834,7 @@ function vsTable() {
   const wl = e => `(${e.w || 0} ganado${(e.w || 0) === 1 ? '' : 's'} · ${e.n - (e.w || 0)} perdido${e.n - (e.w || 0) === 1 ? '' : 's'})`;
   const dl = key => { const d = S.vs.last[k + '|' + key]; return d ? `<small class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲ +' : '▼ '}${d}</small>` : ''; };
   if (k === 'f') vsFixPosters(rows.slice(0, lim).filter(([, e]) => !e.p).map(([key]) => key));
-  $('#vst').innerHTML = `<div class="vsf"><button data-vst="f" class="${k === 'f' ? 'on' : ''}">Films</button><button data-vst="d" class="${k === 'd' ? 'on' : ''}">Directores</button></div>${rows.length ? '<p class="fine vsnote">Cómo funciona: todos los films y directores empiezan en 1500 puntos. Cuando elegís uno, sube y el otro baja; si le ganás a alguien mejor ubicado, sumás más. El torneo da puntos extra por ronda. El director de la película ganadora también sube. Entre paréntesis: duelos ganados y perdidos. Este ranking también orienta tus recomendaciones.</p>' : ''}`
+  $('#vst').innerHTML = `<div class="sh2 eloh">Tabla de Elo</div><div class="vsf"><button data-vst="f" class="${k === 'f' ? 'on' : ''}">Films</button><button data-vst="d" class="${k === 'd' ? 'on' : ''}">Directores</button></div>${rows.length ? '<p class="fine vsnote">Cómo funciona: todos los films y directores empiezan en 1500 puntos. Cuando elegís uno, sube y el otro baja; si le ganás a alguien mejor ubicado, sumás más. El torneo da puntos extra por ronda. El director de la película ganadora también sube. Entre paréntesis: duelos ganados y perdidos. Este ranking también orienta tus recomendaciones.</p>' : ''}`
     + (rows.length ? `<table class="vtb"><tbody>${rows.slice(0, lim).map(([key, e], i) => `<tr class="${S.vs.last[k + '|' + key] ? 'chg' : ''}"><td class="r">${i + 1}</td>${k === 'f' ? `<td>${e.p ? `<img src="${esc(stdThumb(e.p, 120))}" ${stdThumb(e.p, 120) !== e.p ? `data-fb="${esc(e.p)}"` : ''} data-pid="${esc(key)}" data-pk="f" alt="Póster de ${esc(e.t)}" decoding="async">` : `<span class="vph2">${esc(String(e.t || '?').slice(0, 1))}</span>`}</td><td><b>${esc(e.t)}</b><small>${esc(e.y || '')}${e.d ? ' · ' + esc(e.d) : ''} · ${wl(e)}</small></td>` : `<td colspan="2"><b>${esc(key)}</b><small>${wl(e)}</small></td>`}<td class="e">${e.r}${dl(key)}</td></tr>`).join('')}</tbody></table>${rows.length > lim ? '<button class="vss vsn" data-vsall="1">Ver todos</button>' : ''}` : '<p class="note">Todavía no hay duelos. Elegí una película arriba para empezar la tabla.</p>');
 }
 function vsOpen() { vsResolveAll(); if (S.vs.mode === 'q') S.vs.mode = 'd'; vsHead(); vsModeBar(); if (S.vs.mode !== 't') vsTable(); if (S.vs.mode === 't') tnDraw(); else if (VSP && VSP.length === vsN()) vsDraw(); else vsPair(); }
@@ -6834,10 +6844,11 @@ $('#vsv').addEventListener('click', e => {
   else if (t.dataset.vsqn) { S.vs.qn = +t.dataset.vsqn; VSP = null; save(); vsModeBar(); vsPair(); }
   else if (t.dataset.tp != null) tnPick(+t.dataset.tp);
   else if (t.dataset.tmenu) { S.vs.t = null; save(); tnDraw(); }
-  else if (t.dataset.tnew) tnStart();
-  else if (t.dataset.tach) tnStartAch(t.dataset.tach);
+  else if (t.dataset.tnew) { TNLOG = false; tnStart(); }
+  else if (t.dataset.tach) { TNLOG = false; tnStartAch(t.dataset.tach); }
   else if (t.dataset.thist) tnHist();
-  else if (t.dataset.tback) tnDraw();
+  else if (t.dataset.tlog) { TNLOG = true; tnDraw(); }
+  else if (t.dataset.tback) { TNLOG = false; tnDraw(); }
   else if (t.dataset.tabort) { S.vs.t = null; save(); tnDraw(); }
   else if (t.dataset.vsp != null) vsPick(+t.dataset.vsp);
   else if (t.dataset.vss != null) vsSkip(+t.dataset.vss);
