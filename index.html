@@ -735,6 +735,11 @@ header #cur{display:none!important}
 .ach.lk{opacity:.45}.ach .ai{display:none}.ach b{font-size:14px}
 .tnspec{display:block;width:100%;margin-top:10px}
 .eloh{margin:14px 0 8px}
+
+#ldov{position:fixed;inset:0 0 58px 0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(14,18,22,.5);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);pointer-events:all}
+#ldov[hidden]{display:none}
+.ldc{display:flex;flex-direction:column;align-items:center;gap:14px;color:#fff;font:600 14px ui-monospace,Menlo,Consolas,monospace;text-align:center;padding:0 24px}
+.ldc .spin{width:34px;height:34px;border-width:3px}
 </style>
 </head>
 <body>
@@ -767,6 +772,7 @@ header #cur{display:none!important}
   <div class="acch"><div id="acct" class="tabs"></div><p id="accd" class="accd"></p></div>
   <div id="accb"></div>
 </section>
+<div id="ldov" hidden><div class="ldc"><i class="spin"></i><b id="ldt">Cargando películas…</b></div></div>
 <main id="feed"></main>
 <div id="more" role="button" tabindex="0"></div>
 <p id="attr" class="fine">Datos e imágenes de Wikipedia y Wikimedia (textos CC BY-SA; los pósters pertenecen a sus titulares). No afiliada a Wikipedia.</p>
@@ -4336,7 +4342,8 @@ function loadUser(name) {
   seen.clear(); S.seen.forEach(x => seen.add(x)); stInit();
 }
 const toast = t => { const n = $('#toast'); n.textContent = t; n.style.display = 'block'; clearTimeout(n._t); n._t = setTimeout(() => (n.style.display = 'none'), 3500); };
-async function api(p) { const r = await fetch(p); if (!r.ok) throw new Error('http ' + r.status); return r.json(); }
+async function api(p) { // con límite de espera: una consulta colgada no deja la app esperando para siempre
+  const r = await Promise.race([fetch(p), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 30000))]); if (!r.ok) throw new Error('http ' + r.status); return Promise.race([r.json(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 30000))]); }
 
 const main = $('#feed'), F = new Map();
 let GENRES = [], GN = {}, ready = false;
@@ -5333,6 +5340,18 @@ function pickSeenFilm() {
   c.bucket = 'seen'; c.why = 'Ya la viste: para volver a verla.'; c.whyL = [];
   return c;
 }
+/* Pantalla de carga: mientras no hay películas listas (o se espera el próximo lote al final del scroll) todo se ve difuminado con el aviso de carga, así nunca se ve información incompleta. */
+let LDREADY = false;
+function ldTick() {
+  const el = $('#ldov'); if (!el) return;
+  const has = !!main.querySelector('article[data-id]');
+  if (!has) LDREADY = false;
+  const mr = $('#more').getBoundingClientRect(), on = !!USER && VIEW === 'scroll' && $('#onb').hidden && (!LDREADY || (busy && mr.top < innerHeight - 40));
+  if (el.hidden === on) { el.hidden = !on; document.body.classList.toggle('ldon', on); }
+  if (on) $('#ldt').textContent = !LDREADY && !busy && ended ? 'No hay películas para mostrar con tus filtros' : (loadMore._err ? 'Reintentando…' : 'Cargando películas…');
+}
+setInterval(ldTick, 250);
+const ldImgs = els => Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all([...els].flatMap(a => [...a.querySelectorAll('img')]).map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })))]);
 async function loadMore() {
   if (busy || !ready || !USER || !$('#onb').hidden) return;
   busy = true; ended = false; setMore('Buscando más películas…');
@@ -5348,13 +5367,15 @@ async function loadMore() {
       markSeen(m.id); addMovie(m); added++; sinceDisc++; SHT++; if (m.bucket === 'seen') SHS++;
     }
     if (wasEmpty && added) main.querySelectorAll('article.itl').forEach(x => { if (!x._done) x.remove(); });
+    loadMore._err = false;
+    if (!LDREADY && added) { await ldImgs([...main.querySelectorAll('article[data-id]')].slice(0, 2)); LDREADY = true; ldTick(); }
     document.querySelectorAll('.itl .iw').forEach(n => n.remove());
     save();
     if (sinceDisc >= 12 * (1 + Math.min(S.disc.miss, 3)) && discSession < 4 && ntCur === null) discover();
     setMore(added ? '' : 'No encontré más films nuevos con tus filtros. Probá cambiar géneros o directores en Cuenta → Ajustes.');
     if (Q.length < 12) setTimeout(() => { if (!busy && USER) fillQueue().catch(() => {}); }, 400); // precarga del próximo lote
     ended = !added;
-  } catch (_) { setMore('Reintentando…'); }
+  } catch (_) { loadMore._err = true; setMore('Reintentando…'); }
   finally { busy = false; clearTimeout(wt); document.querySelectorAll('.itl .iw').forEach(n => n.remove()); }
 }
 new IntersectionObserver(es => { if (es[0].isIntersecting && !ended) loadMore(); }, { rootMargin: '2400px' }).observe($('#more'));
