@@ -5320,6 +5320,19 @@ function prefetchQ() { // precarga: pósters de las próximas y contexto de las 
   Q.slice(0, 10).forEach(m => { const u = m.poster || m.posterHD; if (okUrl(u) && !PRE.has(u)) { PRE.add(u); const im = new Image(); im.src = u; } });
   for (const m of Q.slice(0, 3)) { if (m.detailed || m._pd || PDN >= 3) continue; m._pd = 1; PDN++; api('/api/movie/' + m.id).then(d => { if (d && typeof d === 'object') Object.assign(m, d); }).catch(() => { m._pd = 0; }).finally(() => { PDN--; }); }
 }
+
+/* ~20 % de Descubrir son películas que el usuario ya vio (registradas en Letterboxd o marcadas acá): para revisitar, sin repetir hasta que pasaron todas */
+let SHT = 0, SHS = 0; const SEENSHOWN = new Set();
+function pickSeenFilm() {
+  const p = Math.max(0, Math.min(.6, .2 + (.2 * SHT - SHS) * .3));
+  if (SHT < 3 || Math.random() >= p) return null;
+  let pool = vsPoolAll().filter(m => m && m.id != null && m.title && (m.poster || m.posterHD) && !blocked(m) && !F.has(m.id));
+  let fresh = pool.filter(m => !SEENSHOWN.has(m.id)); if (!fresh.length && pool.length) { SEENSHOWN.clear(); fresh = pool; }
+  if (!fresh.length) return null;
+  const c = Object.assign({}, fresh[Math.floor(Math.random() * fresh.length)]); SEENSHOWN.add(c.id);
+  c.bucket = 'seen'; c.why = 'Ya la viste: para volver a verla.'; c.whyL = [];
+  return c;
+}
 async function loadMore() {
   if (busy || !ready || !USER || !$('#onb').hidden) return;
   busy = true; ended = false; setMore('Buscando más películas…');
@@ -5329,10 +5342,10 @@ async function loadMore() {
     await fillQueue(); prefetchQ();
     let added = 0, refills = 0;
     while (added < 5) {
-      const m = pickNext();
+      const m = pickSeenFilm() || pickNext();
       if (!m && refills++ < 2) { await fillQueue(true); continue; } // sólo quedaban films de un director recién mostrado: se piden más
       if (!m) break;
-      markSeen(m.id); addMovie(m); added++; sinceDisc++;
+      markSeen(m.id); addMovie(m); added++; sinceDisc++; SHT++; if (m.bucket === 'seen') SHS++;
     }
     if (wasEmpty && added) main.querySelectorAll('article.itl').forEach(x => { if (!x._done) x.remove(); });
     document.querySelectorAll('.itl .iw').forEach(n => n.remove());
