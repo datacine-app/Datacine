@@ -5270,7 +5270,48 @@ Object.assign(ITL, {
     const L = shuf([x, ...bad]); return { label: 'Qué mirar', q: `Para ver «${x.nombre}» en una película, hay que fijarse en…`, cols: 1, quiz: 1, opts: L.map(y => ({ h: `<span>${esc(y.que_mirar)}</span>` })), right: L.indexOf(x), fb: () => `Y la pregunta para después: ${x.pregunta}` };
   }
 });
-for (const k of ['tema', 'trel', 'tfam', 'tlook']) delete ITLW[k]; // sin preguntas de temas ni temas vecinos
+for (const k of ['tema', 'trel', 'tfam', 'tlook']) delete ITLW[k]; // sin preguntas de temas ni de gusto: solo conocimiento y trivia
+for (const k of ['f4', 'd2', 'd4', 'clap']) delete ITLW[k]; // fuera las preguntas de gusto ("¿cuál te dan más ganas de ver?") y el respiro: quedan solo trivias y conocimiento
+
+/* Más formatos de trivia */
+const firstSent = (t, max) => { const s = String(t || '').replace(/\s*\([^)]*\)/g, '').trim().split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/)[0] || ''; return s.length > max ? s.slice(0, max).replace(/[\s,;:]+\S*$/, '') + '…' : s; };
+const lastW = t => { const w = String(t).replace(/[«»"“”]/g, '').trim().split(/\s+/); return w.length >= 2 ? w[w.length - 1].replace(/[.,:;!?]+$/, '') : null; };
+Object.assign(ITL, {
+  sinop(P) { // descripción sin el título: adiviná la película
+    const c = shuf(P.filter(x => x.overview && x.title && x.title.length > 2)); for (const m of c) {
+      const t = firstSent(m.overview, 230); if (t.length < 55) continue; const names = [m.title, m.sub, m.originalTitle].filter(x => x && x.length > 2);
+      if (names.some(n => t.toLowerCase().includes(n.toLowerCase()))) continue; const ds = shuf(P.filter(x => x.id !== m.id && x.title !== m.title && (lv() === 2 ? Math.abs(pickDec(x) - pickDec(m)) <= 10 : true))).slice(0, 3); if (ds.length < 3) return null;
+      const L = shuf([m, ...ds]); return { label: 'Descripción', q: '¿Qué película se describe así?', head: `<p class="note ctr">“${esc(t)}”</p>`, cols: 1, quiz: 1, opts: L.map(x => ({ h: `<b>${esc(x.title)}</b><small>${esc(x.year)}</small>` })), right: L.indexOf(m), fb: () => `Es «${m.title}» (${m.year}), de ${dirsOf(m)[0]}.` };
+    } return null;
+  },
+  tit(P) { // completá el título
+    const c = shuf(P.filter(x => { const w = lastW(x.title); return w && w.length >= 4 && /^[\p{L}]+$/u.test(w) && !/\d/.test(x.title); })); const m = c[0]; if (!m) return null; const w = lastW(m.title), pre = String(m.title).replace(/[.,:;!?]*\s*\S+$/, '');
+    const ds = [...new Set(c.slice(1).map(x => lastW(x.title)).filter(x => x && x.toLowerCase() !== w.toLowerCase() && Math.abs(x.length - w.length) <= 4))].slice(0, 3); if (ds.length < 3) return null;
+    const L = shuf([w, ...ds]); return { label: 'Completá el título', q: `«${pre} …»`, cols: 2, quiz: 1, opts: L.map(x => ({ h: `<b>${esc(x)}</b>` })), right: L.indexOf(w), fb: () => `Es «${m.title}» (${m.year}), de ${dirsOf(m)[0]}.` };
+  },
+  vfd(P) { // verdadero o falso armado con datos de películas de verdad
+    const m = P[Math.floor(rnd() * P.length)]; if (!m) return null; const k = Math.floor(rnd() * 3), tru = rnd() < .5, d0 = dirsOf(m)[0];
+    if (k === 0) { const o = shuf(dirNames(P).filter(n => !dirsOf(m).includes(n)))[0]; if (!o) return null; const n = tru ? d0 : o; return { label: 'Verdadero o falso', q: `«${m.title}» (${m.year}) la dirigió ${n}.`, cols: 2, quiz: 1, opts: [{ h: '<b>Verdadero</b>' }, { h: '<b>Falso</b>' }], right: tru ? 0 : 1, fb: () => `La dirigió ${d0}.` }; }
+    if (k === 1) { const d = pickDec(m), o = d + (rnd() < .5 ? -10 : 10) * (1 + Math.floor(rnd() * 3)); if (o < 1890 || o > 2020) return null; const n = tru ? d : o; return { label: 'Verdadero o falso', q: `«${m.title}» se estrenó en los años ${n}.`, cols: 2, quiz: 1, opts: [{ h: '<b>Verdadero</b>' }, { h: '<b>Falso</b>' }], right: tru ? 0 : 1, fb: () => `Se estrenó en ${m.year}.` }; }
+    const ok = NAT[m.country]; if (!ok) return null; const o = shuf(Object.values(NAT).filter(x => x !== ok))[0]; const n = tru ? ok : o; return { label: 'Verdadero o falso', q: `«${m.title}» (${m.year}) es una producción de ${n}.`, cols: 2, quiz: 1, opts: [{ h: '<b>Verdadero</b>' }, { h: '<b>Falso</b>' }], right: tru ? 0 : 1, fb: () => `Es una producción de ${ok}.` };
+  },
+  orden(P) { // ordená cronológicamente
+    const nn = lv() === 2 ? 4 : 3, gap = [8, 4, 2][lv()], pick = []; for (const m of shuf(P)) { if (pick.every(x => Math.abs(x.year - m.year) >= gap)) pick.push(m); if (pick.length === nn) break; } if (pick.length < nn) return null;
+    const ok = pick.slice().sort((a, b) => a.year - b.year), key = l => l.map(x => x.id).join('>'), seen = new Set([key(ok)]), L = [ok]; let g = 0; while (L.length < 4 && g++ < 40) { const p = shuf(pick); if (!seen.has(key(p))) { seen.add(key(p)); L.push(p); } } if (L.length < 4) return null;
+    const S2 = shuf(L); return { label: 'Orden cronológico', q: 'De la más antigua a la más reciente:', cols: 1, quiz: 1, opts: S2.map(l => ({ h: `<span>${l.map(x => esc(x.title)).join(' → ')}</span>` })), right: S2.indexOf(ok), fb: () => ok.map(x => `«${x.title}» ${x.year}`).join(' → ') };
+  },
+  glos() { // término de cine a partir de su definición
+    const all = Object.values(GLOS.by).filter(g => g.d && g.n); const g = all[Math.floor(rnd() * all.length)]; if (!g) return null; const rx = new RegExp(g.a.concat(g.n).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi'), t = firstSent(g.d.replace(rx, '___'), 210); if (t.length < 40) return null;
+    const ds = shuf(all.filter(x => x.id !== g.id && x.c === g.c)).slice(0, 3); const more = shuf(all.filter(x => x.id !== g.id && !ds.includes(x))); while (ds.length < 3 && more.length) ds.push(more.pop()); if (ds.length < 3) return null;
+    const L = shuf([g, ...ds]); return { label: 'Vocabulario del cine', q: '¿Qué término se define así?', head: `<p class="note ctr">${esc(t)}</p>`, cols: 1, quiz: 1, opts: L.map(x => ({ h: `<b>${esc(x.n)}</b>` })), right: L.indexOf(g), fb: () => `«${g.n}»: ${firstSent(g.d, 260)}` };
+  },
+  glosej() { // ejemplo de un término
+    const all = Object.values(GLOS.by).filter(g => g.e && g.e.split(',').length >= 2), g = all[Math.floor(rnd() * all.length)]; if (!g) return null; const ex = x => x.e.split(',').map(s => s.trim()).filter(Boolean), mine = ex(g), ok = mine[Math.floor(rnd() * mine.length)];
+    const ds = shuf([...new Set(all.filter(x => x.id !== g.id).flatMap(ex))].filter(s => !mine.includes(s) && /^[\p{L}\p{N} ,.:'’!?&-]+$/u.test(s))).slice(0, 3); if (ds.length < 3 || !/^[\p{L}\p{N} ,.:'’!?&-]+$/u.test(ok)) return null;
+    const L = shuf([ok, ...ds]); return { label: 'Un ejemplo', q: `¿Cuál se cita como ejemplo de «${g.n}»?`, cols: 1, quiz: 1, opts: L.map(x => ({ h: `<b>${esc(x)}</b>` })), right: L.indexOf(ok), fb: () => `Ejemplos de «${g.n}»: ${g.e}.` };
+  }
+});
+Object.assign(ITLW, { sinop: 2.4, tit: 1.8, vfd: 2, orden: 1.8, glos: 2, glosej: 1.4 });
 const itlHash = {};
 function itlPrep() { try { if (!ITLNEXT) ITLNEXT = itlBuild(false); if (ITLNEXT) (itlHtml(ITLNEXT, false).match(/src="([^"]+)"/g) || []).forEach(x => { const u = x.slice(5, -1).replace(/&amp;/g, '&'); if (/^https:/.test(u) && !itlHash[u]) { itlHash[u] = 1; new Image().src = u; } }); } catch (_) {} }
 let ITLP = null, ITLNEXT = null, itlViews = 0, itlLast = 0; const itlSeen = new Set();
