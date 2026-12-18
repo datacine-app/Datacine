@@ -754,6 +754,15 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
 .rjb{display:block;margin:8px auto 0;background:none;border:0;color:#9fb0bb;font:500 12px system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;padding:6px 10px;cursor:pointer}.rjo{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border-radius:12px;background:#1b2128;border:1px solid #2c343d;color:var(--tx,#e6e1d6);cursor:pointer}.rjo b{display:block;font-size:14px}.rjo small{color:#9fb0bb;font-size:12px}
 .wyd{margin:2px 0 8px;font-size:12.5px;color:#b6c2cb}.wyd summary{cursor:pointer;color:#e8b04a;font-size:12px;list-style:none;padding:2px 0}.wyd summary::-webkit-details-marker{display:none}.wyd p{margin:6px 0;line-height:1.45}.wyd ul{margin:4px 0 6px 16px;padding:0}.wyd li{margin:2px 0}
 .brk.q8{grid-template-columns:repeat(6,minmax(0,1fr))}
+
+.tnm64{border:1px solid #e8b04a55;background:linear-gradient(180deg,#2a2112,#1b1610)}.tnm64 h3{color:#e8b04a}
+.flg{font-size:1.15em;margin-right:2px}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 18px}
+.mch{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid #ffffff1a;border-radius:8px;background:#ffffff0a;min-width:0}
+.mch img,.mch .mph{width:22px;height:33px;object-fit:cover;border-radius:3px;flex:none;background:#ffffff14}
+.mch b{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mch.now{border-color:#e8b04a;background:#e8b04a22}.mch.out{opacity:.35;text-decoration:line-through}.mch.win{border-color:#5fbf7f88}
+@media(min-width:700px){.mgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -6424,7 +6433,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 17/12 16:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 00:50 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -7120,6 +7129,10 @@ function vsPick(i) {
 }
 /* ---------- Torneo: 16 películas vistas, eliminación directa; cada ronda ganada suma un gran puntaje a las tablas ---------- */
 const TRN = ['Octavos', 'Cuartos', 'Semifinal', 'Final'], TBON = [15, 25, 40, 70];
+const MRN = ['Primera ronda', 'Segunda ronda', 'Octavos', 'Cuartos', 'Semifinal', 'Final'], MBON = [5, 8, 15, 25, 40, 70];
+const tnRN = t => (t && t.mundial ? MRN : TRN), tnBN = t => (t && t.mundial ? MBON : TBON);
+const FLAGS = { American: '🇺🇸', French: '🇫🇷', British: '🇬🇧', English: '🇬🇧', Scottish: '🇬🇧', Welsh: '🇬🇧', Japanese: '🇯🇵', Italian: '🇮🇹', German: '🇩🇪', 'West German': '🇩🇪', 'East German': '🇩🇪', Spanish: '🇪🇸', 'South Korean': '🇰🇷', Korean: '🇰🇷', Argentine: '🇦🇷', Argentinian: '🇦🇷', Mexican: '🇲🇽', Swedish: '🇸🇪', Danish: '🇩🇰', Russian: '🇷🇺', Soviet: '☭', Chinese: '🇨🇳', Indian: '🇮🇳', Canadian: '🇨🇦', Polish: '🇵🇱', Brazilian: '🇧🇷', Iranian: '🇮🇷', Australian: '🇦🇺', 'New Zealand': '🇳🇿', Taiwanese: '🇹🇼', Thai: '🇹🇭', Belgian: '🇧🇪', Czech: '🇨🇿', Czechoslovak: '🇨🇿', Slovak: '🇸🇰', Hungarian: '🇭🇺', Irish: '🇮🇪', Romanian: '🇷🇴', Turkish: '🇹🇷', Greek: '🇬🇷', Hong: '🇭🇰', 'Hong Kong': '🇭🇰', Austrian: '🇦🇹', Swiss: '🇨🇭', Dutch: '🇳🇱', Norwegian: '🇳🇴', Finnish: '🇫🇮', Icelandic: '🇮🇸', Portuguese: '🇵🇹', Egyptian: '🇪🇬', Chilean: '🇨🇱', Colombian: '🇨🇴', Cuban: '🇨🇺', Uruguayan: '🇺🇾', Venezuelan: '🇻🇪', Peruvian: '🇵🇪', Bolivian: '🇧🇴', Yugoslav: '🇷🇸', Serbian: '🇷🇸', Croatian: '🇭🇷', Slovenian: '🇸🇮', Bulgarian: '🇧🇬', Israeli: '🇮🇱', Lebanese: '🇱🇧', Senegalese: '🇸🇳', Malian: '🇲🇱', Vietnamese: '🇻🇳', Filipino: '🇵🇭', Indonesian: '🇮🇩', Georgian: '🇬🇪', Armenian: '🇦🇲', Ukrainian: '🇺🇦', Estonian: '🇪🇪', Latvian: '🇱🇻', Lithuanian: '🇱🇹', Moroccan: '🇲🇦', Algerian: '🇩🇿', Tunisian: '🇹🇳', Nigerian: '🇳🇬', 'South African': '🇿🇦', Kazakh: '🇰🇿', Palestinian: '🇵🇸', Luxembourgish: '🇱🇺', Mongolian: '🇲🇳', Cambodian: '🇰🇭', Singaporean: '🇸🇬', Malaysian: '🇲🇾', Pakistani: '🇵🇰' };
+const flagOf = m => { const c = m && m.country ? String(m.country).trim() : ''; if (!c) return ''; if (FLAGS[c]) return FLAGS[c]; const ks = Object.keys(FLAGS).sort((a, b) => b.length - a.length).find(k => new RegExp('\\b' + k + '\\b', 'i').test(c)); return ks ? FLAGS[ks] : ''; };
 const vsPoolAll = () => { const pool = vsSeen().map(m => snap(m)), have = new Set(pool.map(m => String(m.id))); for (const m of vsRes()) if (!have.has(String(m.id))) { have.add(String(m.id)); pool.push(m); } return pool; };
 async function tnStart() {
   const box = $('#vsc'); box.innerHTML = '<p class="note">Armando el torneo…</p>';
@@ -7189,6 +7202,15 @@ async function tnStartAch(key) {
   const q8 = items.length < 16, N = q8 ? 8 : 16, sn = ACH_SEEN(key), cur = shuf(items.filter(m => !sn.has(String(m.id)))).concat(shuf(items.filter(m => sn.has(String(m.id))))).slice(0, N); shuf(cur);
   S.vs.t = { round: q8 ? 1 : 0, start: q8 ? 1 : 0, f0: cur.slice(), idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: q8 ? [Array(16).fill(null), cur.slice(), Array(4).fill(null), Array(2).fill(null), [null]] : [cur.slice(), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1, ach: key, seen: [...sn], name: a.tipo === 'dir' ? a.n : 'Años ' + a.n.replace('Años ', '') }; save(); tnDraw();
 }
+async function tnStartM() {
+  const box = $('#vsc'); box.innerHTML = '<p class="note"><i class="spin"></i>Armando el Mundial…</p>';
+  for (let k = 0; k < 60 && vsPoolAll().length < 64 && vsPend(); k++) { box.innerHTML = `<p class="note"><i class="spin"></i>Buscando en tu Letterboxd las películas para el Mundial… (${vsPoolAll().length} de 64)</p>`; await vsResolve(12); }
+  const pool = vsPoolAll();
+  if (pool.length < 64) { box.innerHTML = `<p class="note">El Mundial usa 64 películas que viste y tenés ${pool.length}. Marcá más como vistas (o importá tu Letterboxd).</p><button class="vss vsn" data-tback="1">Volver</button>`; return; }
+  const con = shuf(pool.filter(m => flagOf(m))), sin = shuf(pool.filter(m => !flagOf(m))), cur = shuf(con.concat(sin).slice(0, 64));
+  await repairPosters(cur);
+  S.vs.t = { mundial: 1, name: 'Mundial', round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(32).fill(null), Array(16).fill(null), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1 }; save(); tnDraw();
+}
 function tnBr(t) { // llaves de torneos empezados antes de esta versión
   if (t.br) return;
   t.br = [Array(16).fill(null), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]];
@@ -7200,8 +7222,14 @@ function tnTotals(t) {
   return '<div class="sh2">Puntos sumados en el torneo</div><div class="tnt">' + rows.map(e => `<div class="tnr">${e.p ? `<img src="${esc(e.p)}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(e.t)}${e.y ? ' <small>' + esc(e.y) + '</small>' : ''}</b><em class="${e.v >= 0 ? 'up' : 'dn'}">${e.v >= 0 ? '+' : ''}${e.v}</em></div>`).join('') + '</div><p class="note">Suma el Elo de cada partido más el bonus de ronda (a las 16 películas).</p>';
 }
 // Llaves estilo fútbol: octavos → cuartos → semifinal → final, mitad izquierda y derecha, con campeón al centro
+function tnBracketM(t, box) {
+  const nx = new Set((t.next || []).map(m => String(m.id))), done = t.done, c = t.cur || [];
+  const chip = (m, i) => { const st = i < t.idx * 2 ? (nx.has(String(m.id)) ? ' win' : ' out') : (i === t.idx * 2 || i === t.idx * 2 + 1) && !done ? ' now' : '', img = m.poster || m.posterHD; return `<div class="mch${st}" title="${esc(m.title)}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : '<span class="mph"></span>'}<b>${flagOf(m) ? '<span class="flg">' + flagOf(m) + '</span>' : ''}${esc(m.title)}</b></div>`; };
+  box.innerHTML = `<div class="sh2 brt">Mundial · ${done ? 'terminado' : tnRN(t)[t.round] + ' · quedan ' + c.length + ' películas'}</div><div class="mgrid">${c.map(chip).join('')}</div>`;
+}
 function tnBracket() {
   const t = S.vs.t, box = $('#vst'); if (!t) { vsTable(); return; }
+  if (t.mundial) { tnBracketM(t, box); return; }
   tnBr(t); const br = t.br, L = t.last || {};
   const state = (r, i) => { const w = (br[r + 1] || [])[r === 3 ? 0 : Math.floor(i / 2)]; return !w ? '' : (w === br[r][i] ? ' w' : ' l'); };
   const cell = (f, r, i, col, row, span, cls) => {
@@ -7229,15 +7257,15 @@ function tnDraw() {
 }
 function tnDraw0() {
   const box = $('#vsc'), t = S.vs.t;
-  if (!t) { box.innerHTML = `<div class="tnc"><h3>Torneo de 16</h3><p class="note">16 películas que viste, al azar, en eliminación directa. Cada ronda que ganás suma puntaje a la tabla: Octavos +${TBON[0]}, Cuartos +${TBON[1]}, Semifinal +${TBON[2]}, Final +${TBON[3]} (al film y a su director), además del Elo normal de cada partido.</p><button class="cta" data-tnew="1">Empezar torneo libre</button>${(S.vs.camp || []).length ? '<p class="tnl">Campeones anteriores: ' + S.vs.camp.slice(-5).reverse().map(c => esc(c.t)).join(' · ') + '</p>' : ''}</div>${tnAchHtml()}`; return; }
+  if (!t) { const hv = vsPoolAll().length; box.innerHTML = `<div class="tnc tnm64"><h3>🏆 Mundial</h3><p class="note">64 películas que viste, al azar, en eliminación directa y con la bandera de su país. Seis rondas: primera ronda +${MBON[0]}, segunda +${MBON[1]}, octavos +${MBON[2]}, cuartos +${MBON[3]}, semifinal +${MBON[4]}, final +${MBON[5]} (al film y a su director), además del Elo normal de cada partido.${hv < 64 ? ' Viste ' + hv + ' de 64 necesarias' + (vsPend() ? ': al empezar busco el resto en tu Letterboxd.' : '.') : ''}</p><button class="cta" data-tmund="1"${hv < 64 && !vsPend() ? ' disabled' : ''}>Empezar Mundial</button></div><div class="tnc"><h3>Torneo normal</h3><p class="note">16 películas que viste, al azar, en eliminación directa. Cada ronda que ganás suma puntaje a la tabla: Octavos +${TBON[0]}, Cuartos +${TBON[1]}, Semifinal +${TBON[2]}, Final +${TBON[3]} (al film y a su director), además del Elo normal de cada partido.</p><button class="cta" data-tnew="1">Empezar torneo libre</button>${(S.vs.camp || []).length ? '<p class="tnl">Campeones anteriores: ' + S.vs.camp.slice(-5).reverse().map(c => esc(c.t)).join(' · ') + '</p>' : ''}</div>${tnAchHtml()}`; return; }
   if (t.done) {
     const c = t.champ, img = c.poster || c.posterHD;
-    box.innerHTML = `<div class="tnc"><div class="tnw">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tns"><p class="pts">🏆 Campeón</p><h3>${esc(c.title)}</h3><p class="note">${esc(c.year || '')}${c.directors[0] ? ' · ' + esc(c.directors[0]) : ''}${t.fin ? '<br>Finalista: ' + esc(t.fin.title) : ''}</p><button class="cta" data-tmenu="1">Empezar otro torneo</button></div></div>${t.achNew ? `<p class="pts">🏆 ¡Logro desbloqueado! +${t.achNew} al campeón</p>` : ''}<p class="pts">+${TBON.reduce((a, b) => a + b, 0)} de puntaje de torneo para el campeón</p>${tnTotals(t)}</div>`; return;
+    box.innerHTML = `<div class="tnc"><div class="tnw">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tns"><p class="pts">🏆 Campeón</p><h3>${t.mundial && flagOf(c) ? flagOf(c) + ' ' : ''}${esc(c.title)}</h3><p class="note">${esc(c.year || '')}${c.directors[0] ? ' · ' + esc(c.directors[0]) : ''}${t.fin ? '<br>Finalista: ' + esc(t.fin.title) : ''}</p><button class="cta" data-tmenu="1">Empezar otro torneo</button></div></div>${t.achNew ? `<p class="pts">🏆 ¡Logro desbloqueado! +${t.achNew} al campeón</p>` : ''}<p class="pts">+${TBON.reduce((a, b) => a + b, 0)} de puntaje de torneo para el campeón</p>${tnTotals(t)}</div>`; return;
   }
   const a = t.cur[t.idx * 2], b = t.cur[t.idx * 2 + 1], total = t.cur.length / 2;
-  const done = [0, 8, 12, 14][t.round] + t.idx;
-  box.innerHTML = `<div class="tnh"><span>${t.name ? esc(t.name) + ' · ' : ''}${TRN[t.round]} · partido ${t.idx + 1} de ${total}</span><small>el ganador suma +${TBON[t.round]}</small></div><div class="tnp"><i style="width:${Math.round((done - (t.start ? 8 : 0)) / (15 - (t.start ? 8 : 0)) * 100)}%"></i></div>`
-    + `<div class="vsp">${[a, b].map((m, i) => { const img = m.poster || m.posterHD; return `<div class="vsk"><button class="vsb" data-tp="${i}" aria-label="Elegir ${esc(m.title)}">${img ? `<img src="${esc(img)}" data-fb="${esc(m.posterHD && m.posterHD !== img ? m.posterHD : '')}" alt="">` : `<span class="vph">${esc(m.title)}</span>`}<b>${esc(m.title)}</b><small>${esc(m.year || '')}${m.directors[0] ? ' · ' + esc(m.directors[0]) : ''}</small></button></div>`; }).join('')}</div><button class="vss vsn" data-tabort="1">Abandonar torneo</button>`;
+  const done = t.mundial ? (t.log || []).length : [0, 8, 12, 14][t.round] + t.idx;
+  box.innerHTML = `<div class="tnh"><span>${t.name ? esc(t.name) + ' · ' : ''}${tnRN(t)[t.round]} · partido ${t.idx + 1} de ${total}</span><small>el ganador suma +${tnBN(t)[t.round]}</small></div><div class="tnp"><i style="width:${t.mundial ? Math.round(done / 63 * 100) : Math.round((done - (t.start ? 8 : 0)) / (15 - (t.start ? 8 : 0)) * 100)}%"></i></div>`
+    + `<div class="vsp">${[a, b].map((m, i) => { const img = m.poster || m.posterHD; return `<div class="vsk"><button class="vsb" data-tp="${i}" aria-label="Elegir ${esc(m.title)}">${img ? `<img src="${esc(img)}" data-fb="${esc(m.posterHD && m.posterHD !== img ? m.posterHD : '')}" alt="">` : `<span class="vph">${esc(m.title)}</span>`}<b>${t.mundial && flagOf(m) ? '<span class="flg">' + flagOf(m) + '</span> ' : ''}${esc(m.title)}</b><small>${esc(m.year || '')}${m.directors[0] ? ' · ' + esc(m.directors[0]) : ''}</small></button></div>`; }).join('')}</div><button class="vss vsn" data-tabort="1">Abandonar torneo</button>`;
 }
 function tnPick(i) {
   const t = S.vs.t; if (!t || t.done || VSBUSY) return; VSBUSY = true;
@@ -7245,7 +7273,7 @@ function tnPick(i) {
   const k = t.idx, sn = t.ach ? new Set(t.seen || []) : null, wS = sn && sn.has(String(W.id)), lS = sn && sn.has(String(L.id)), dW0 = W.directors[0], dL0 = L.directors[0];
   const cp = (kind, key) => { const r = vsRow(kind, key); return { r: r.r, n: r.n, w: r.w }; }, rs = (kind, key, o) => { const r = vsRow(kind, key); r.r = o.r; r.n = o.n; r.w = o.w; };
   const isDir = t.ach && ((tnFind(t.ach) || {}).tipo === 'dir'), sW = wS ? cp('f', String(W.id)) : null, sL = lS ? cp('f', String(L.id)) : null, sdW = dW0 && (wS || isDir) ? cp('d', dW0) : null, sdL = dL0 && (lS || isDir) ? cp('d', dL0) : null;
-  vsApply(W, L, TBON[t.round]);
+  vsApply(W, L, tnBN(t)[t.round]);
   if (wS) { rs('f', String(W.id), sW); delete S.vs.last['f|' + W.id]; }
   if (lS) { rs('f', String(L.id), sL); delete S.vs.last['f|' + L.id]; }
   if (sdW) { rs('d', dW0, sdW); delete S.vs.last['d|' + dW0]; }
@@ -7253,7 +7281,7 @@ function tnPick(i) {
   t.pts = t.pts || {}; for (const m of [W, L]) { const e = t.pts[m.id] || (t.pts[m.id] = { t: m.title, y: m.year, p: m.poster || m.posterHD || '', v: 0 }); e.v += S.vs.last['f|' + m.id] || 0; }
   (t.log = t.log || []).push({ r: t.round, a: { t: a.title, y: a.year }, b: { t: b.title, y: b.year }, w: i });
   if (t.cur.length === 2) { t.done = true; t.champ = W; t.fin = L; S.vs.camp.push({ t: W.title, ts: Date.now() }); S.vs.camp = S.vs.camp.slice(-20); if (t.ach) { S.vs.achSeen = S.vs.achSeen || {}; S.vs.achSeen[t.ach] = [...new Set([...(S.vs.achSeen[t.ach] || []), ...(t.f0 || t.br[0] || []).filter(Boolean).map(m => String(m.id))])]; const r = S.vs.ach[t.ach] || (S.vs.ach[t.ach] = { n: 0 }), first = !r.n; r.n++; r.ts = Date.now(); r.champ = W.title; if (first) { const f = vsRow('f', String(W.id)); f.r += ACH_BONUS; const dW = W.directors[0]; if (dW && (tnFind(t.ach) || {}).tipo !== 'dir') vsRow('d', dW).r += ACH_BONUS; if (t.pts && t.pts[W.id]) t.pts[W.id].v += ACH_BONUS; t.achNew = ACH_BONUS; } }
-    S.vs.hist.push({ name: t.name || '', ts: Date.now(), champ: { t: W.title, y: W.year }, fin: { t: L.title, y: L.year }, m: t.log, pts: Object.values(t.pts).map(e => [e.t, e.v]).sort((a, b) => b[1] - a[1]) }); S.vs.hist = S.vs.hist.slice(-30); }
+    S.vs.hist.push({ rn: t.mundial ? MRN : null, name: t.name || '', ts: Date.now(), champ: { t: W.title, y: W.year }, fin: { t: L.title, y: L.year }, m: t.log, pts: Object.values(t.pts).map(e => [e.t, e.v]).sort((a, b) => b[1] - a[1]) }); S.vs.hist = S.vs.hist.slice(-30); }
   else if (t.idx * 2 >= t.cur.length) { t.cur = t.next; t.next = []; t.round++; t.idx = 0; }
   save(); tnBracket();
   const bs = document.querySelectorAll('#vsc .vsb'); bs[i] && bs[i].classList.add('win'); bs[1 - i] && bs[1 - i].classList.add('lose');
@@ -7265,7 +7293,7 @@ function tnHist() {
   $('#vst').innerHTML = '';
   box.innerHTML = '<div class="tnh"><span>Historial de torneos</span><button class="vss" data-tback="1">Volver</button></div>'
     + (H.length ? H.map((h, ix) => `<details class="tnd" ${ix === 0 ? 'open' : ''}><summary><b>${esc(h.champ.t)}</b> <small>${h.name ? esc(h.name) + ' · ' : ''}campeón · ${new Date(h.ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}</small></summary>`
-      + TRN.map((nm, r) => { const ms = (h.m || []).filter(m => m.r === r); return ms.length ? `<div class="sh2">${nm}</div>` + ms.map(mt).join('') : ''; }).join('') + ((h.pts || []).length ? '<div class="sh2">Puntos sumados</div>' + h.pts.map(([t0, v]) => `<div class="tnm"><span class="w">${esc(t0)}</span><i></i><span class="${v >= 0 ? 'up' : 'dn'}" style="opacity:1">${v >= 0 ? '+' : ''}${v}</span></div>`).join('') : '') + '</details>').join('') : '<p class="note">Todavía no terminaste ningún torneo.</p>');
+      + (h.rn || TRN).map((nm, r) => { const ms = (h.m || []).filter(m => m.r === r); return ms.length ? `<div class="sh2">${nm}</div>` + ms.map(mt).join('') : ''; }).join('') + ((h.pts || []).length ? '<div class="sh2">Puntos sumados</div>' + h.pts.map(([t0, v]) => `<div class="tnm"><span class="w">${esc(t0)}</span><i></i><span class="${v >= 0 ? 'up' : 'dn'}" style="opacity:1">${v >= 0 ? '+' : ''}${v}</span></div>`).join('') : '') + '</details>').join('') : '<p class="note">Todavía no terminaste ningún torneo.</p>');
 }
 function vsModeBar() { const m = S.vs.mode, n = vsN(); setTimeout(vsProg, 0); $('#vsm').innerHTML = `<p class="fine" id="vsprog" style="text-align:center;margin:0 0 6px"></p><div class="vsf"><button data-vsmode="d" class="${m === 'd' ? 'on' : ''}">Duelos</button><button data-vsmode="t" class="${m === 't' ? 'on' : ''}">Torneo</button></div>${m === 't' ? '' : `<div class="vsq"><span>Films por duelo</span>${[2, 3].map(k => `<button data-vsqn="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}</div>`}`; }
 function vsSkip(i) {
@@ -7292,6 +7320,7 @@ $('#vsv').addEventListener('click', e => {
   else if (t.dataset.vsqn) { S.vs.qn = +t.dataset.vsqn; VSP = null; save(); vsModeBar(); vsPair(); }
   else if (t.dataset.tp != null) tnPick(+t.dataset.tp);
   else if (t.dataset.tmenu) { S.vs.t = null; save(); tnDraw(); }
+  else if (t.dataset.tmund) { TNLOG = false; tnStartM(); }
   else if (t.dataset.tnew) { TNLOG = false; tnStart(); }
   else if (t.dataset.tach) { TNLOG = false; tnStartAch(t.dataset.tach); }
   else if (t.dataset.thist) tnHist();
