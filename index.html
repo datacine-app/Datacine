@@ -773,6 +773,12 @@ html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
 button,a,input,select{touch-action:manipulation}
 .bgl{will-change:opacity;transform:translateZ(0)}.bgl.soft{transform:translateZ(0) scale(1.1)}
 @media (pointer:coarse){.tile.on.boom::after{display:none}.bs.in{animation-duration:.25s;animation-delay:0s}}
+.prl{list-style:none;margin:0 0 14px;padding:0}
+.pr{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--pn)}
+.pr .pn{flex:none;width:26px;text-align:right;color:#8a96a0;font-weight:600;font-size:13px;background:none;border:0;box-shadow:none;position:static;height:auto}
+.pr .pdm{flex:1;min-width:0}.pr strong{display:block;color:var(--hi);font-weight:600;font-size:14px;line-height:1.25}.pr small{display:block;color:#8a96a0;font-size:12px}
+.pr em{font-style:normal;font-weight:700;color:#e8b04a;font-variant-numeric:tabular-nums}
+.pr:nth-child(1) .pn{color:#e8b04a}
 </style>
 </head>
 <body>
@@ -6354,14 +6360,14 @@ $('#acc').addEventListener('click', async e => {
 
 function renderTop(box) {
   const rk = k => Object.entries(S.vs[k] || {}).filter(([, e]) => e.n > 0).sort((a, b) => b[1].r - a[1].r).slice(0, 10), rec = e => `${e.w || 0} ganados · ${e.n - (e.w || 0)} perdidos`;
-  const ds = rk('d'), fs = rk('f'); if (fs.some(([, e]) => !e.p)) vsFixPosters(fs.filter(([, e]) => !e.p).map(([k]) => k));
+  const ds = rk('d'), fs = rk('f');
   const pf = Object.entries(S.vs.f || {}).filter(([, e]) => e.p && e.d);
-  const dcard = ([n, e], i) => `<li class="pd" style="--i:${i}"><b class="pn">${i + 1}</b><span class="dpl pdph${DPH[n] ? '' : ' sk'}" data-pdn="${esc(n)}">${DPH[n] ? `<img src="${esc(DPH[n])}" alt="Foto de ${esc(n)}" onerror="this.parentNode.textContent=this.parentNode.dataset.pdn[0]">` : ''}</span><div class="pdm"><strong>${esc(n)}</strong><small>${e.r} pts · ${rec(e)}</small></div></li>`; // foto del director (no pósters)
-  const fcard = ([k, e], i) => `<li class="pf" style="--i:${i}"><div class="pfi">${e.p ? `<img src="${esc(stdThumb(e.p, 330))}" ${stdThumb(e.p, 330) !== e.p ? `data-fb="${esc(e.p)}"` : ''} data-pid="${esc(k)}" data-pk="f" alt="Póster de ${esc(e.t)}" decoding="async">` : `<span>${esc(String(e.t || '?').slice(0, 1))}</span>`}<b class="pn">${i + 1}</b></div><strong>${esc(e.t)}</strong><small>${esc(e.y || '')}${e.d ? ' · ' + esc(e.d) : ''}</small><small>${e.r} pts</small></li>`;
-  box.innerHTML = `<div class="ptop"><h3>Tus 10 directores</h3>${ds.length ? `<ol class="pds">${ds.map(dcard).join('')}</ol>` : '<p class="fine">Todavía no hay duelos. Jugá en la pestaña Duelos y acá aparecen tus directores favoritos.</p>'}
-  <h3>Tus 10 películas</h3>${fs.length ? `<ol class="pfs">${fs.map(fcard).join('')}</ol>` : '<p class="fine">Todavía no hay duelos. Elegí películas en Duelos y armá tu top.</p>'}
+  const row = (nm, sub, pts, i) => `<li class="pr"><b class="pn">${i + 1}</b><div class="pdm"><strong>${esc(nm)}</strong><small>${sub}</small></div><em>${pts}</em></li>`;
+  const dcard = ([n, e], i) => row(n, rec(e), e.r, i);
+  const fcard = ([k, e], i) => row(e.t || '?', esc(e.y || '') + (e.d ? ' · ' + esc(e.d) : ''), e.r, i);
+  box.innerHTML = `<div class="ptop"><h3>Tus 10 directores</h3>${ds.length ? `<ol class="prl">${ds.map(dcard).join('')}</ol>` : '<p class="fine">Todavía no hay duelos. Jugá en la pestaña Duelos y acá aparecen tus directores favoritos.</p>'}
+  <h3>Tus 10 películas</h3>${fs.length ? `<ol class="prl">${fs.map(fcard).join('')}</ol>` : '<p class="fine">Todavía no hay duelos. Elegí películas en Duelos y armá tu top.</p>'}
   <p class="fine">Es el mismo ranking de la tabla de Duelos (puntos Elo). Se actualiza con cada duelo, duelo rápido o torneo.</p></div>`;
-  for (const sp of box.querySelectorAll('.pdph[data-pdn]')) { const dn = sp.dataset.pdn; if (DPH[dn]) continue; dirPhotoOf(dn).then(u => { if (u) { DPH[dn] = u; try { localStorage.setItem('cine:dph', JSON.stringify(DPH)); } catch (_) {} } box.querySelectorAll('.pdph').forEach(x => { if (x.dataset.pdn === dn) { x.classList.remove('sk'); x.innerHTML = u ? `<img src="${esc(u)}" alt="Foto de ${esc(dn)}" onerror="this.parentNode.textContent=this.parentNode.dataset.pdn[0]">` : esc(dn[0]); } }); }); }
 }
 
 /* ---------- Cómo te leo (etapa 5): el perfil explicado, con correcciones y deshacer ---------- */
@@ -6437,7 +6443,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 12:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 13:30 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -7214,7 +7220,7 @@ async function tnStartM() {
   await repairPosters(cur);
   S.vs.t = { mundial: 1, name: 'Mundial', round: 0, idx: 0, cur, next: [], done: false, champ: null, fin: null, gain: 0, br: [cur.slice(), Array(32).fill(null), Array(16).fill(null), Array(8).fill(null), Array(4).fill(null), Array(2).fill(null), [null]], pts: {}, log: [], last: null, fresh: 1 }; save(); tnDraw();
 }
-/* ---------- La última que queda: dos películas al azar; la que gana sigue y enfrenta a una nueva ---------- */
+/* ---------- Racha (la última que queda): dos películas al azar; la que gana sigue y enfrenta a una nueva ---------- */
 const GT_MIN = 10, gtSnap = m => Object.assign({}, m, { stills: undefined });
 function gtNext(t) { const seen = new Set(t.seen || []); const c = vsPoolAll().filter(m => !seen.has(String(m.id))); return c.length ? snap(c[Math.floor(Math.random() * c.length)]) : null; }
 async function gtStart() {
@@ -7237,13 +7243,13 @@ function gtPick(i) {
   setTimeout(() => { VSBUSY = false; gtScreen(); }, 700);
 }
 function gtDraw(box, t) {
-  if (t.done) { const c = t.champ || t.king, img = c.poster || c.posterHD; box.innerHTML = `<div class="tnc"><div class="tnw">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tns"><p class="pts">La última que queda</p><h3>${esc(c.title)}</h3><p class="note">${esc(c.year || '')}${c.directors[0] ? ' · ' + esc(c.directors[0]) : ''}<br>${t.n} duelos · racha de ${t.streak}</p><button class="cta" data-gmenu="1">Jugar otra</button></div></div></div>`; return; }
-  box.innerHTML = `<div class="tnh"><span>La última que queda · racha ${t.streak} · ${t.n} duelos</span><small>la ganadora sigue</small></div><div class="vsp">${[t.king, t.chal].map((m, i) => { const img = m.poster || m.posterHD; return `<div class="vsk"><button class="vsb" data-gp="${i}" aria-label="Elegir ${esc(m.title)}">${img ? `<img src="${esc(img)}" data-fb="${esc(m.posterHD && m.posterHD !== img ? m.posterHD : '')}" alt="">` : `<span class="vph">${esc(m.title)}</span>`}<b>${esc(m.title)}</b><small>${esc(m.year || '')}${m.directors[0] ? ' · ' + esc(m.directors[0]) : ''}</small></button></div>`; }).join('')}</div><button class="vss vsn" data-gend="1">Terminar con ${esc(t.king.title)}</button>`;
+  if (t.done) { const c = t.champ || t.king, img = c.poster || c.posterHD; box.innerHTML = `<div class="tnc"><div class="tnw">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="tns"><p class="pts">Racha final</p><h3>${esc(c.title)}</h3><p class="note">${esc(c.year || '')}${c.directors[0] ? ' · ' + esc(c.directors[0]) : ''}<br>${t.n} duelos · racha de ${t.streak}</p><button class="cta" data-gmenu="1">Jugar otra</button></div></div></div>`; return; }
+  box.innerHTML = `<div class="tnh"><span>Racha de ${t.streak} · ${t.n} duelos</span><small>la ganadora sigue</small></div><div class="vsp">${[t.king, t.chal].map((m, i) => { const img = m.poster || m.posterHD; return `<div class="vsk"><button class="vsb" data-gp="${i}" aria-label="Elegir ${esc(m.title)}">${img ? `<img src="${esc(img)}" data-fb="${esc(m.posterHD && m.posterHD !== img ? m.posterHD : '')}" alt="">` : `<span class="vph">${esc(m.title)}</span>`}<b>${esc(m.title)}</b><small>${esc(m.year || '')}${m.directors[0] ? ' · ' + esc(m.directors[0]) : ''}</small></button></div>`; }).join('')}</div><button class="vss vsn" data-gend="1">Terminar con ${esc(t.king.title)}</button>`;
 }
 function gtSide() { const t = S.vs.g, box = $('#vst'); box.innerHTML = t && (t.log || []).length ? '<div class="sh2 brt">Últimos duelos</div><div class="tnt">' + t.log.slice(-8).reverse().map(r => `<div class="tnr"><span></span><b>${esc(r.w)} <small>venció a ${esc(r.l)}</small></b><em class="up">racha ${r.s}</em></div>`).join('') + '</div>' : ''; }
 function gtScreen() {
   const box = $('#vsc'), t = S.vs.g; gtSide();
-  if (!t) { const hv = vsPoolAll().length; box.innerHTML = `<div class="tnc tnk"><h3>La última que queda</h3><p class="note">Empieza con dos películas al azar. La que elegís sigue y enfrenta a una nueva.${S.vs.gbest ? ' Mejor racha: ' + S.vs.gbest.n + '.' : ''}${hv < GT_MIN ? ' Viste ' + hv + ' de ' + GT_MIN + ' necesarias.' : ''}</p><button class="cta" data-gstart="1"${hv < GT_MIN && !vsPend() ? ' disabled' : ''}>Empezar</button></div>`; return; }
+  if (!t) { const hv = vsPoolAll().length; box.innerHTML = `<div class="tnc tnk"><h3>Racha</h3><p class="note">Empieza con dos películas al azar. La que elegís sigue y enfrenta a una nueva.${S.vs.gbest ? ' Mejor racha: ' + S.vs.gbest.n + '.' : ''}${hv < GT_MIN ? ' Viste ' + hv + ' de ' + GT_MIN + ' necesarias.' : ''}</p><button class="cta" data-gstart="1"${hv < GT_MIN && !vsPend() ? ' disabled' : ''}>Empezar</button></div>`; return; }
   gtDraw(box, t);
 }
 function tnBr(t) { // llaves de torneos empezados antes de esta versión
@@ -7330,7 +7336,7 @@ function tnHist() {
     + (H.length ? H.map((h, ix) => `<details class="tnd" ${ix === 0 ? 'open' : ''}><summary><b>${esc(h.champ.t)}</b> <small>${h.name ? esc(h.name) + ' · ' : ''}campeón · ${new Date(h.ts).toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' })}</small></summary>`
       + (h.rn || TRN).map((nm, r) => { const ms = (h.m || []).filter(m => m.r === r); return ms.length ? `<div class="sh2">${nm}</div>` + ms.map(mt).join('') : ''; }).join('') + ((h.pts || []).length ? '<div class="sh2">Puntos sumados</div>' + h.pts.map(([t0, v]) => `<div class="tnm"><span class="w">${esc(t0)}</span><i></i><span class="${v >= 0 ? 'up' : 'dn'}" style="opacity:1">${v >= 0 ? '+' : ''}${v}</span></div>`).join('') : '') + '</details>').join('') : '<p class="note">Todavía no terminaste ningún torneo.</p>');
 }
-function vsModeBar() { const m = S.vs.mode, n = vsN(); setTimeout(vsProg, 0); $('#vsm').innerHTML = `<p class="fine" id="vsprog" style="text-align:center;margin:0 0 6px"></p><div class="vsf"><button data-vsmode="d" class="${m === 'd' ? 'on' : ''}">Duelos</button><button data-vsmode="t" class="${m === 't' ? 'on' : ''}">Torneo</button><button data-vsmode="g" class="${m === 'g' ? 'on' : ''}">La última</button></div>${m === 't' || m === 'g' ? '' : `<div class="vsq"><span>Films por duelo</span>${[2, 3].map(k => `<button data-vsqn="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}</div>`}`; }
+function vsModeBar() { const m = S.vs.mode, n = vsN(); setTimeout(vsProg, 0); $('#vsm').innerHTML = `<p class="fine" id="vsprog" style="text-align:center;margin:0 0 6px"></p><div class="vsf"><button data-vsmode="d" class="${m === 'd' ? 'on' : ''}">Duelos</button><button data-vsmode="g" class="${m === 'g' ? 'on' : ''}">Racha</button><button data-vsmode="t" class="${m === 't' ? 'on' : ''}">Torneo</button></div>${m === 't' || m === 'g' ? '' : `<div class="vsq"><span>Films por duelo</span>${[2, 3].map(k => `<button data-vsqn="${k}" class="${n === k ? 'on' : ''}">${k}</button>`).join('')}</div>`}`; }
 function vsSkip(i) {
   if (!VSP || VSBUSY) return; const m = VSP[i]; VSREC.push(m.id);
   const o = vsTake(VSP[(i + 1) % VSP.length]); if (!o) { vsFill().then(vsPair); return; } VSP[i] = o; vsDraw(); vsFill();
@@ -7344,9 +7350,8 @@ function vsTable() {
   const k = S.vs.tab, rows = Object.entries(S.vs[k]).filter(([, e]) => e.n > 0).sort((a, b) => b[1].r - a[1].r), lim = vsTable.all ? 100 : 12;
   const wl = e => `(${e.w || 0} ganado${(e.w || 0) === 1 ? '' : 's'} · ${e.n - (e.w || 0)} perdido${e.n - (e.w || 0) === 1 ? '' : 's'})`;
   const dl = key => { const d = S.vs.last[k + '|' + key]; return d ? `<small class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲ +' : '▼ '}${d}</small>` : ''; };
-  if (k === 'f') vsFixPosters(rows.slice(0, lim).filter(([, e]) => !e.p).map(([key]) => key));
   $('#vst').innerHTML = `<div class="sh2 eloh">Tabla de Elo</div><div class="vsf"><button data-vst="f" class="${k === 'f' ? 'on' : ''}">Films</button><button data-vst="d" class="${k === 'd' ? 'on' : ''}">Directores</button></div>${rows.length ? '<p class="fine vsnote">Cómo funciona: todos los films y directores empiezan en 1500 puntos. Cuando elegís uno, sube y el otro baja; si le ganás a alguien mejor ubicado, sumás más. El torneo da puntos extra por ronda. El director de la película ganadora también sube. Entre paréntesis: duelos ganados y perdidos. Este ranking también orienta tus recomendaciones.</p>' : ''}`
-    + (rows.length ? `<table class="vtb"><tbody>${rows.slice(0, lim).map(([key, e], i) => `<tr class="${S.vs.last[k + '|' + key] ? 'chg' : ''}"><td class="r">${i + 1}</td>${k === 'f' ? `<td>${e.p ? `<img src="${esc(stdThumb(e.p, 120))}" ${stdThumb(e.p, 120) !== e.p ? `data-fb="${esc(e.p)}"` : ''} data-pid="${esc(key)}" data-pk="f" alt="Póster de ${esc(e.t)}" decoding="async">` : `<span class="vph2">${esc(String(e.t || '?').slice(0, 1))}</span>`}</td><td><b>${esc(e.t)}</b><small>${esc(e.y || '')}${e.d ? ' · ' + esc(e.d) : ''} · ${wl(e)}</small></td>` : `<td colspan="2"><b>${esc(key)}</b><small>${wl(e)}</small></td>`}<td class="e">${e.r}${dl(key)}</td></tr>`).join('')}</tbody></table>${rows.length > lim ? '<button class="vss vsn" data-vsall="1">Ver todos</button>' : ''}` : '<p class="note">Todavía no hay duelos. Elegí una película arriba para empezar la tabla.</p>');
+    + (rows.length ? `<table class="vtb"><tbody>${rows.slice(0, lim).map(([key, e], i) => `<tr class="${S.vs.last[k + '|' + key] ? 'chg' : ''}"><td class="r">${i + 1}</td>${k === 'f' ? `<td><b>${esc(e.t)}</b><small>${esc(e.y || '')}${e.d ? ' · ' + esc(e.d) : ''} · ${wl(e)}</small></td>` : `<td colspan="2"><b>${esc(key)}</b><small>${wl(e)}</small></td>`}<td class="e">${e.r}${dl(key)}</td></tr>`).join('')}</tbody></table>${rows.length > lim ? '<button class="vss vsn" data-vsall="1">Ver todos</button>' : ''}` : '<p class="note">Todavía no hay duelos. Elegí una película arriba para empezar la tabla.</p>');
 }
 function vsOpen() { vsResolveAll(); if (S.vs.mode === 'q') S.vs.mode = 'd'; vsHead(); vsModeBar(); if (S.vs.mode === 'g') gtScreen(); else if (S.vs.mode !== 't') vsTable(); if (S.vs.mode === 'g') { } else if (S.vs.mode === 't') tnDraw(); else if (VSP && VSP.length === vsN()) vsDraw(); else vsPair(); }
 $('#vsv').addEventListener('click', e => {
