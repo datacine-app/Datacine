@@ -5142,13 +5142,6 @@ function rzRutas(c) {
     [`${t0} sale de lo que solés ver (${país}, ${dw}).`, `El puente es ${link}.`],
     [`¿Y si probás el ${país} de ${dw}?`, `${t0} comparte con tu gusto ${link}.`]
   ], mirar: '', ev: [`Se sale de tus países y épocas más frecuentes; el vínculo es ${link}.`], conf: .3 }]; }
-  if (T.mass < 6 || Object.keys(R).length === 0) { const d1 = d0 ? `, dirigida por ${d0}` : '', d2 = d0 ? ` de ${d0}` : ''; if (país || dec) R.exploracion = [.45, { v: [
-    [`${t0}${d1}: una primera prueba para afinar tu gusto.`, ''],
-    [`Para empezar a conocerte, ${t0}.`, `${país ? 'Es del ' + país : 'Es una obra reconocida'}${dec ? ', ' + dw : ''}; lo que hagas con ella orienta las próximas.`],
-    [`${país ? país[0].toUpperCase() + país.slice(1) : 'Cine'}${dec ? ', ' + dw : ''}${d1}.`, `${t0} es un buen punto de partida.`],
-    [`Todavía no sé qué te mueve, así que ${t0} funciona como sonda.`, ''],
-    [`Una apuesta abierta: ${t0}${d2}.`, `Si te detiene, la próxima se acerca más.`]
-  ], mirar: '', ev: ['Todavía hay poca información sobre tu gusto: esta película ayuda a calibrarlo.'], conf: .15 }]; }
   return R;
 }
 // Elige la ruta con mejor fuerza menos el castigo por repetir; guarda la elección en el film
@@ -5160,7 +5153,7 @@ function rzElegir(m, T) {
   const best = rs.sort((a, b) => sc(b) - sc(a))[0]; return { ruta: best, f: R[best][0], adj: sc(best), data: R[best][1], ctx: c };
 }
 function rzRazon(m, T) {
-  const z = rzElegir(m, T); if (!z) return null; const D = z.data, op = x => x.split(/\s+/).slice(0, 2).join(' ').toLowerCase();
+  const z = rzElegir(m, T); if (!z || z.data.conf < .35) { m.whyD = null; return null; } const D = z.data, op = x => x.split(/\s+/).slice(0, 2).join(' ').toLowerCase();
   let idx = D.v.map((_, i) => i).filter(i => !RZ.plant.includes(z.ruta + ':' + i) && !RZ.ap.includes(op(D.v[i][0])));
   if (!idx.length) idx = D.v.map((_, i) => i).filter(i => !RZ.plant.includes(z.ruta + ':' + i)); if (!idx.length) idx = D.v.map((_, i) => i);
   const i = idx[Math.floor(Math.random() * idx.length)], [s1, s2] = D.v[i], hedge = D.conf < .4 ? RP([' Es una apuesta: todavía tengo pocos datos sobre este costado de tu gusto.', ' Lo planteo como hipótesis, porque aún conozco poco esta parte de tu gusto.']) : '';
@@ -5170,9 +5163,9 @@ function rzRazon(m, T) {
   return txt.replace(/\s+/g, ' ').replace(/\s([.,;])/g, '$1');
 }
 const rzDet = m => { const d = m.whyD; if (!d || !m.why || /^Ya la viste: para/.test(m.why)) return ''; return `<details class="wyd"><summary>Ver por qué</summary><p><b>${esc(RZNAME[d.ruta] || '')}.</b> ${d.conf >= .6 ? 'Hay bastante evidencia en tu historial.' : d.conf >= .4 ? 'Hay evidencia moderada en tu historial.' : 'Hay poca evidencia todavía: es una hipótesis.'}</p>${d.mirar ? `<p><i>Qué mirar:</i> ${esc(d.mirar)}</p>` : ''}${(d.ev || []).length ? `<ul>${d.ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</details>`; };
-const RZNAME = { exploracion: 'Primer acercamiento', continuidad: 'Continuidad', profundizacion: 'Profundización', contraste: 'Contraste', puente: 'Puente', genealogia: 'Genealogía', contexto: 'Contexto histórico', canon: 'Laguna del canon', revision: 'Revisión', sorpresa: 'Salida del mapa' };
+const RZNAME = { continuidad: 'Continuidad', profundizacion: 'Profundización', contraste: 'Contraste', puente: 'Puente', genealogia: 'Genealogía', contexto: 'Contexto histórico', canon: 'Laguna del canon', revision: 'Revisión', sorpresa: 'Salida del mapa' };
 function whyOf(m, T) {
-  if (m.src !== 'fil') { let rz = null; try { rz = rzRazon(m, T); } catch (e) { window.__rzErr = String(e && e.message || e); } if (rz) return rz; const pk = whyPick(m, T); if (pk) return pk; }
+  if (m.src !== 'fil') { let rz = null; try { rz = rzRazon(m, T); } catch (e) { window.__rzErr = String(e && e.message || e); } if (rz) return rz; return ''; }
   if (m.src === 'fil') { const pr = fParts(fNorm(S.fil)).map(x => x[2]).join(' + '); return (m.ci === 'influencia' ? `Del entorno de ${m.via} (${m.rel || 'un director cercano'})` : m.ci === 'parecida' ? `Parecida a la obra de ${m.via}` : 'Filtros') + (m.ci && fParts(fNorm(S.fil)).length > 1 ? ' · ' + pr : m.ci ? '' : ': ' + pr) + (m.relax ? ' · búsqueda ampliada' : ''); }
   const mine = mineOf(m); if (mine) return mine;
   if (m.src === 'lst') return `Para completar tu lista${m.via ? ' «' + m.via + '»' : ''}: parecida a lo que ya guardaste`;
@@ -6444,7 +6437,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 10:50 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 11:20 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
