@@ -13,15 +13,16 @@
 <style>:root{--pw:min(54vw,220px);--bg:#14181c;--pn:#2c3440;--ln:#456;--tx:#9ab;--hi:#fff;--gr:#00e054;--or:#ff8000;--bl:#40bcf4;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 54px)}
-body{margin:0;background:linear-gradient(180deg,var(--pg,#14181c) 0,var(--pg2,#14181c) 100%) fixed;transition:background-color .9s;color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--pg2,#14181c);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-3;background:linear-gradient(180deg,var(--pg,#14181c) 0,var(--pg2,#14181c) 100%);pointer-events:none;transform:translateZ(0)}
 a{color:var(--bl)}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--pn)}
 .brand{color:var(--hi);font-weight:700;font-size:16px}
 .cur{flex:1;min-width:0;text-align:center;color:var(--hi);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sw{animation:sw .6s cubic-bezier(.2,.8,.2,1)}
-@keyframes sw{0%{opacity:0;transform:translateX(60px);filter:blur(6px);color:var(--gr)}60%{color:var(--gr)}100%{opacity:1;transform:none;filter:none}}
+.sw{animation:sw .25s ease-out}
+@keyframes sw{from{opacity:0}to{opacity:1}}
 #wipe{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent 0,transparent 30%,rgba(0,224,84,.28) 48%,rgba(64,188,244,.18) 52%,transparent 70%,transparent 100%);transform:translateX(-110%)}
-#wipe.go{animation:wipe .8s cubic-bezier(.4,0,.2,1)}
+#wipe{display:none}
 @keyframes wipe{0%{opacity:1;transform:translateX(-110%)}100%{opacity:1;transform:translateX(110%)}}
 .btn.pri{background:var(--gr);color:#14181c;font-size:14px;padding:12px 18px}
 #onb details{margin:12px 0}#onb summary{cursor:pointer;color:var(--bl);font-size:13px}
@@ -32,11 +33,11 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;j
 #sbox input:focus,.oi input:focus{outline:0;border-color:var(--gr)}
 .sres-i{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--pn);color:var(--hi);padding:10px 2px;font-size:14px;cursor:pointer}
 .sres-i small{color:var(--tx)}
-article{padding:18px 16px 44px;max-width:620px;margin:0 auto;border-bottom:1px solid var(--pn);min-height:100vh}
-.js article{opacity:0;transform:translateY(90px) scale(.95);transition:opacity .7s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
-.js article.in{opacity:1;transform:none}
+article{padding:18px 16px 44px;max-width:620px;margin:0 auto;border-bottom:1px solid var(--pn);min-height:100vh;min-height:100svh}
+.js article{opacity:0;transition:opacity .3s ease}
+.js article.in{opacity:1}
 @media (prefers-reduced-motion:reduce){.js article{opacity:1;transform:none;transition:none}.sw,#wipe.go{animation:none}}
-.strip{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px 8px;padding:4px 16px 12px;-webkit-overflow-scrolling:touch}
+.strip{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;margin:0 -16px 8px;padding:4px 16px 12px;-webkit-overflow-scrolling:touch}
 .strip>*{flex:0 0 auto;scroll-snap-align:center}
 button.poster,button.still{border:0;padding:0;cursor:zoom-in;font:inherit;color:inherit}
 .poster{width:var(--pw);aspect-ratio:2/3;border-radius:6px;position:relative;overflow:hidden;background:var(--pn);display:block;box-shadow:0 10px 30px rgba(0,0,0,.5)}
@@ -119,7 +120,7 @@ h2.ft.tf-d{font-size:32px}h2.ft.tf-x{font-size:30px}
 /* pantalla completa */
 #zm{position:fixed;inset:0;z-index:45;background:#000}
 #zm[hidden]{display:none}
-#zmw{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+#zmw{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .zs{flex:0 0 100vw;height:100%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center}
 .zs img{max-width:100%;max-height:100%;object-fit:contain}
 #zmc{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(20,24,28,.8);color:#fff;font-size:26px;cursor:pointer}
@@ -765,6 +766,13 @@ html:has(body.ldon),body.ldon{overflow:hidden!important;overscroll-behavior:none
 
 .tnm64{border:1px solid #e8b04a;background:#e8b04a14}.tnm64 h3{color:#e8b04a}.tnm64 .cta{background:#e8b04a;color:#1a1408;border:0}
 .tnk{padding:16px;margin:0 0 10px;border:1px solid #ffffff1f;border-radius:14px;background:#ffffff08}.tnk h3{margin:0 0 4px;font-size:18px}.tnk .note{margin:0;opacity:.75}.tnk .cta{width:100%}.tnm64{border:1px solid #e8b04a;background:#e8b04a14}
+
+/* móvil: sin rebote ni retrasos de toque, capas de fondo compuestas aparte */
+html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+*{-webkit-tap-highlight-color:transparent}
+button,a,input,select{touch-action:manipulation}
+.bgl{will-change:opacity;transform:translateZ(0)}.bgl.soft{transform:translateZ(0) scale(1.1)}
+@media (pointer:coarse){.tile.on.boom::after{display:none}.bs.in{animation-duration:.25s;animation-delay:0s}}
 </style>
 </head>
 <body>
@@ -4885,7 +4893,7 @@ function dwellEnd(id, ms) {
   else if (ms < 700 && Date.now() > noSkipUntil && !touched(m)) { pfFilm(m, -.05, 'sk', ['d', 'th', 't']); const d = dirsOf(m)[0]; if (d) { S.skd[d] = Math.min(5, (S.skd[d] || 0) + 1); const ks = Object.keys(S.skd); if (ks.length > 200) delete S.skd[ks[0]]; } }
 }
 const io = new IntersectionObserver(es => es.forEach(x => {
-  x.target.classList.toggle('in', x.isIntersecting);
+  if (x.isIntersecting) x.target.classList.add('in');
   const id = +x.target.dataset.id;
   if (id) { if (x.isIntersecting) dw.set(id, Date.now()); else if (dw.has(id)) { const t0 = dw.get(id); dw.delete(id); dwellEnd(id, Date.now() - t0); } }
   if (x.isIntersecting && id) itlTick(id);
@@ -5636,10 +5644,11 @@ function pickSeenFilm0() {
 let LDREADY = false, SCY = 0;
 function ldTick() {
   const el = $('#ldov'); if (!el) return;
+  if (!USER || VIEW !== 'scroll') { if (!el.hidden) { el.hidden = true; document.body.classList.remove('ldon'); } return; }
   const has = !!main.querySelector('article[data-id]');
   if (!has) LDREADY = false;
-  const arts = main.querySelectorAll('article[data-id]'), lr = arts.length ? arts[arts.length - 1].getBoundingClientRect() : null, atEnd = !!lr && lr.height > 0 && lr.bottom < innerHeight + 160;
-  const on = !!USER && VIEW === 'scroll' && $('#onb').hidden && ((!LDREADY && !(ended && !busy && !has)) || (busy && atEnd)); // si ya no se carga nada y no hay films (filtro sin resultados) la pantalla se va y se ve el aviso
+  let atEnd = false; if (busy && has) { const arts = main.querySelectorAll('article[data-id]'), lr = arts[arts.length - 1].getBoundingClientRect(); atEnd = lr.height > 0 && lr.bottom < innerHeight + 160; } // solo se mide el diseño mientras se carga
+  const on = $('#onb').hidden && ((!LDREADY && !(ended && !busy && !has)) || (busy && atEnd)); // si ya no se carga nada y no hay films (filtro sin resultados) la pantalla se va y se ve el aviso
   if (el.hidden === on) { el.hidden = !on; document.body.classList.toggle('ldon', on); }
   if (on && !$('#ldt').textContent) ldTip();
 }
@@ -5703,7 +5712,7 @@ function autoMore() {
   }
   if (VIEW === 'acc') { const b = document.querySelector('#acc [data-more]'); if (b && b.offsetParent !== null && b.getBoundingClientRect().top < h + 500) b.click(); }
 }
-addEventListener('scroll', autoMore, { passive: true }); setInterval(autoMore, 1200);
+addEventListener('scroll', autoMore, { passive: true }); setInterval(() => { if (!document.hidden) autoMore(); }, 1500);
 
 function resetFeed() {
   fltLabel(); FG++; busy = false; EU.clear();
@@ -6435,7 +6444,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 01:10 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 10:50 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
