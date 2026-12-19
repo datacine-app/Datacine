@@ -4361,6 +4361,75 @@ function glLink(html, max) {
   }).join('');
 }
 </script>
+<script>/* Base de formas de decir por qué se recomienda una película (50).
+   Cada forma es una manera humana distinta de explicar el mismo tipo de dato real.
+   [id, ruta, tipo de forma, datos que exige, frase 1, frase 2 (opcional)]
+   Datos posibles ({entre llaves}): t título · d director · refs películas vistas · ref una película vista · span/ant distancia en el tiempo ·
+   cambio qué cambia · ew/en victorias y duelos · pa visitas a la ficha · tema · a/b dos intereses · via/sn/motivo referencia y su vínculo ·
+   tag corriente · dw época · pais cine de un país · top / link punto de contacto · nm interés reciente.
+   Nunca se rellena un dato que la app no tenga: si falta uno, la forma no se usa. */
+const RZF = [
+// ---- profundizar en un director que ya viste
+['pf01', 'profundizacion', 'pregunta temporal', ['d', 'span'], '¿Cómo se ve {d} {span} {ant}?', '{t} lo responde, tras {refs}.'],
+['pf02', 'profundizacion', 'continuación simple', ['d', 'refs'], 'Ya pasaste por {refs}; {t} sigue la obra de {d}.', ''],
+['pf03', 'profundizacion', 'dos momentos', ['d', 'ref'], 'De {ref} a {t}: {d} en dos momentos.', ''],
+['pf04', 'profundizacion', 'matiz', ['d', 'ref', 'cambio'], '{d} otra vez, y no por repetir.', '{t} cambia {cambio} respecto de {ref}.'],
+['pf05', 'profundizacion', 'trayectoria', ['d'], 'Seguir a {d} es ver cómo cambia con los años.', '{t} es el próximo punto.'],
+['pf06', 'profundizacion', 'balance de lo visto', ['d', 'refs'], 'Viste {refs}; ahora toca ver qué hace {d} en {t}.', ''],
+['pf07', 'profundizacion', 'tu propio registro', ['d', 'ew', 'en'], 'En tus Duelos, {d} ganó {ew} de {en}.', '{t} es otra ocasión de ponerlo a prueba.'],
+['pf08', 'profundizacion', 'tu recorrido por la ficha', ['d', 'pa'], 'Entraste a la ficha de {d} {pa} veces: {t} es el paso que sigue.', ''],
+// ---- continuar un tema que ya te importa
+['co01', 'continuidad', 'hilo', ['tema', 'refs'], '{t} sigue el hilo de «{tema}» que ya aparecía en {refs}.', ''],
+['co02', 'continuidad', 'repetición con variación', ['tema', 'refs', 'pais'], '«{tema}», otra vez.', 'Estaba en {refs}; {t} lo mira desde el {pais}.'],
+['co03', 'continuidad', 'condicional', ['tema', 'refs'], 'Si te marcó {refs}, mirá {t}.', 'Comparte el tema: «{tema}».'],
+['co04', 'continuidad', 'pregunta íntima', ['tema', 'refs'], '¿Te quedó pensando «{tema}» después de {refs}?', '{t} vuelve sobre eso.'],
+['co05', 'continuidad', 'no fue casual', ['tema', 'refs'], 'Lo de «{tema}» en {refs} no era casual en tu gusto.', '{t} lo retoma.'],
+['co06', 'continuidad', 'cambia la época', ['tema', 'refs', 'dw'], 'Esta película toma un tema que ya conocés, «{tema}».', 'Lo viste en {refs}; acá cambia la época ({dw}).'],
+['co07', 'continuidad', 'patrón de elecciones', ['tema', 'refs'], 'Hay un patrón en lo que elegiste: «{tema}» ({refs}).', '{t} se suma.'],
+// ---- contraste con lo que venís viendo
+['ct01', 'contraste', 'del otro lado', ['a', 'b'], 'Hasta ahora, «{a}».', '{t} va al lado opuesto, «{b}».'],
+['ct02', 'contraste', 'discusión', ['a', 'b'], '{t} contradice, con motivos, lo que venías viendo: «{b}» frente a tu «{a}».', ''],
+['ct03', 'contraste', 'mirar desde afuera', ['a', 'b'], 'Para ver «{a}» desde afuera, nada mejor que «{b}».', '{t} lo hace.'],
+['ct04', 'contraste', 'pregunta del reverso', ['a', 'b'], '¿Y si el reverso de «{a}» te interesa?', '{t} trabaja «{b}».'],
+['ct05', 'contraste', 'espejo', ['a', 'b'], '«{a}» y «{b}» se miran como en un espejo.', '{t} está del segundo lado.'],
+['ct06', 'contraste', 'prueba en contra', ['a', 'b'], 'Tu gusto por «{a}» tiene su prueba contraria: {t}.', 'Trabaja «{b}».'],
+// ---- unir dos intereses que estaban separados
+['pu01', 'puente', 'unión', ['a', 'b'], '{t} junta {a} con {b}, dos cosas que te interesan por separado.', ''],
+['pu02', 'puente', 'pregunta de cruce', ['a', 'b'], '¿Qué pasa cuando {a} se cruza con {b}?', '{t} es una respuesta posible.'],
+['pu03', 'puente', 'por un lado, por otro', ['a', 'b'], '{a}, por un lado; {b}, por otro.', '{t} los pone en la misma película.'],
+['pu04', 'puente', 'hilos sueltos', ['a', 'b', 'd'], '{t}, de {d}, cruza dos hilos de tu gusto que venían separados: {a} y {b}.', ''],
+['pu05', 'puente', 'condicional doble', ['a', 'b'], 'Si te interesan {a} y {b}, esta reúne las dos.', ''],
+['pu06', 'puente', 'encuentro', ['a', 'b'], 'Dos intereses tuyos, {a} y {b}, se encuentran en {t}.', ''],
+['pu07', 'puente', 'lo que falta en tu historial', ['a', 'b'], 'Ninguna de las que valoraste combina {a} con {b}.', '{t} sí.'],
+// ---- seguir una línea de influencias
+['ge01', 'genealogia', 'referencia propia', ['via', 'motivo'], '{via} es una de tus referencias.', '{t} se vincula con su obra: {motivo}.'],
+['ge02', 'genealogia', 'línea para recorrer', ['via', 'motivo'], 'Si seguís el cine de {via}, hay una línea que conviene recorrer.', '{t} forma parte de ella: {motivo}.'],
+['ge03', 'genealogia', 'camino que se abre', ['sn', 'motivo'], 'Tu interés por {sn} abre un camino hacia otras películas.', '{t} es una: {motivo}.'],
+['ge04', 'genealogia', 'tradición visible', ['via', 'motivo'], 'Detrás de {via} hay una tradición, y esta película la hace visible.', '{motivo}.'],
+['ge05', 'genealogia', 'eco', ['via', 'motivo'], 'Algo de {via} resuena en {t}.', '{motivo}.'],
+['ge06', 'genealogia', 'alrededores', ['via', 'motivo'], '¿Qué hay alrededor de {via}?', '{t}: {motivo}.'],
+// ---- poner una corriente en su momento histórico
+['cx01', 'contexto', 'muestra', ['tag', 'dw'], '{t} muestra «{tag}» en {dw}.', ''],
+['cx02', 'contexto', 'ubicar', ['tag', 'dw'], 'Para ubicar «{tag}» en su momento: {t}.', 'Es de {dw}.'],
+['cx03', 'contexto', 'no fue siempre igual', ['tag', 'dw'], '«{tag}» no fue siempre lo mismo.', 'En {t} se ve cómo era en {dw}.'],
+['cx04', 'contexto', 'retomar un interés', ['tag', 'dw'], 'Ya te interesaba «{tag}»; {t} es de {dw}.', ''],
+['cx05', 'contexto', 'mirada desde una época', ['tag', 'dw'], 'Una mirada a «{tag}» desde {dw}.', '{t}.'],
+// ---- una referencia que falta
+['cn01', 'canon', 'la citan', ['top'], '{t} es de las que otras películas citan o dan por sabidas.', 'Y encaja con tu interés por {top}.'],
+['cn02', 'canon', 'todavía no', ['top'], 'Todavía no figura entre las que viste: {t}.', 'Es del canon, y {top} te lleva hasta ella.'],
+['cn03', 'canon', 'tarde o temprano', ['top'], 'Por {top}, tarde o temprano aparece {t}.', ''],
+['cn05', 'canon', 'ordena un territorio', ['top'], '{t} es una de esas películas que ordenan un territorio.', 'El tuyo incluye {top}.'],
+// ---- volver a una película que ya viste
+['rv01', 'revision', 'volver con otra mirada', ['nm'], 'Ya la viste, y conviene volver a ella.', 'Desde entonces te interesaste por {nm}, y eso cambia lo que se ve en {t}.'],
+['rv02', 'revision', 'se releen', ['nm'], 'Las películas importantes se releen.', '{t} dialoga con tu interés reciente por {nm}.'],
+['rv03', 'revision', 'segunda visión', [], 'Ya la conocés, y una segunda visión de {t}, con lo que aprendiste, suele mostrar decisiones que la primera no deja ver.', ''],
+// ---- salir del mapa habitual
+['so01', 'sorpresa', 'desvío', ['pais', 'dw', 'link'], 'Un desvío: {t}, del {pais} de {dw}.', 'Lo une a tu gusto {link}.'],
+['so02', 'sorpresa', 'fuera del mapa', ['link'], 'Fuera de tu mapa habitual, pero con {link} en común: {t}.', ''],
+['so03', 'sorpresa', 'lo que no solés ver', ['pais', 'dw', 'link'], '{t} sale de lo que solés ver ({pais}, {dw}).', 'El puente es {link}.'],
+['so04', 'sorpresa', 'pregunta de prueba', ['pais', 'dw', 'link'], '¿Y si probás el {pais} de {dw}?', '{t} comparte con tu gusto {link}.']
+];
+</script>
 <script>'use strict';
 document.documentElement.classList.add('js');
 const $ = s => document.querySelector(s);
@@ -5095,66 +5164,23 @@ function rzRutas(c) {
   const evD = []; if (sgd && sgd.s.pa) evD.push(`Abriste la ficha de ${d0} ${sgd.s.pa} ${sgd.s.pa === 1 ? 'vez' : 'veces'}.`); if (sgd && sgd.s.dw) evD.push(`Te detuviste varias veces en películas de ${d0}.`); if (ent && ent.n >= 2) evD.push(`En tus Duelos, ${d0} ganó ${ent.w || 0} de ${ent.n}.`);
   if (m.bucket === 'seen' || (m.why && /Ya la viste/.test(m.why))) {
     const nu = Object.entries(S.pf.sg).filter(([k, e]) => e.t > (S.st[m.id] || {}).t && (e.s.pa || e.s.cx || e.s.tg) && /^(d|th|t)\|/.test(k)).sort((a, b) => b[1].t - a[1].t)[0], nn = nu ? splitK(nu[0]) : null, nm = nn ? (nn[0] === 'th' ? c.thN(nn[1]) : nn[0] === 'd' ? nn[1] : (((S.tgm || {})[nn[1]] || {}).n || '')) : '';
-    R.revision = [1.3, { v: [[`Ya la viste, y conviene volver a ella.`, nm ? `Desde entonces te interesaste por ${nn[0] === 'd' ? nm : '«' + nm + '»'}, y eso cambia lo que se ve en ${t0}.` : `Hoy llegás con otro recorrido, y ${t0} se mira distinto después de lo que viste desde entonces.`], [`Es una película que ya conocés.`, nm ? `Después de ${nn[0] === 'd' ? 'seguir a ' + nm : 'explorar «' + nm + '»'}, una nueva visión de ${t0} puede mostrar lo que antes no estaba a la vista.` : `Una segunda visión de ${t0}, con lo que aprendiste, suele revelar decisiones que la primera no deja ver.`], [`Las películas importantes se releen.`, nm ? `${t0} dialoga con tu interés reciente por ${nn[0] === 'd' ? nm : '«' + nm + '»'}.` : `${t0} merece una segunda mirada con tu gusto actual.`]], mirar: 'Fijate en lo que no habías notado: el encuadre, el uso del tiempo, lo que queda fuera de campo.', ev: nm ? [`Desde que la viste, apareció tu interés por «${nm}».`] : [], conf: .6 }];
+    R.revision = [1.3, { sl: { t: t0, nm: nm ? (nn[0] === 'd' ? nm : '«' + nm + '»') : '' }, mirar: 'Fijate en lo que no habías notado: el encuadre, el uso del tiempo, lo que queda fuera de campo.', ev: nm ? [`Desde que la viste, apareció tu interés por «${nm}».`] : [], conf: .6 }];
   }
   if (c.e) {
     const e = c.e, sn = String(e.via).split(' ').pop(), mo = String(e.motivo || '').replace(/\.$/, '');
-    if (mo.length > 25) R.genealogia = [1.1, { v: [[`${e.via} es una de tus referencias.`, `${t0} se vincula con su obra: ${low(mo.length > 120 ? mo.slice(0, mo.lastIndexOf(' ', 120)) : mo)}.`], [`Si seguís el cine de ${e.via}, hay una línea que conviene recorrer.`, `${t0} forma parte de ella: ${low(mo.length > 120 ? mo.slice(0, mo.lastIndexOf(' ', 120)) : mo)}.`], [`Tu interés por ${sn} abre un camino hacia otras películas.`, `${t0} es una: ${low(mo.length > 120 ? mo.slice(0, mo.lastIndexOf(' ', 120)) : mo)}.`], [`Detrás de ${e.via} hay una tradición, y esta película la hace visible.`, `${low(mo.length > 120 ? mo.slice(0, mo.lastIndexOf(' ', 120)) : mo)}.`]], mirar: (ESTD[e.via] && (ESTD[e.via].rasgos || [])[0]) ? 'Rasgo de ' + e.via + ' para buscar: ' + low(ESTD[e.via].rasgos[0]) + '.' : '', ev: [`Seguís a ${e.via} (${c.conf('d', e.via) > .5 ? 'con bastante evidencia' : 'con poca evidencia todavía'}).`], conf: Math.max(.4, c.conf('d', e.via)) }];
+    if (mo.length > 25) R.genealogia = [1.1, { sl: { t: t0, via: e.via, sn, motivo: low(mo.length > 120 ? mo.slice(0, mo.lastIndexOf(' ', 120)) : mo) }, mirar: (ESTD[e.via] && (ESTD[e.via].rasgos || [])[0]) ? 'Rasgo de ' + e.via + ' para buscar: ' + low(ESTD[e.via].rasgos[0]) + '.' : '', ev: [`Seguís a ${e.via} (${c.conf('d', e.via) > .5 ? 'con bastante evidencia' : 'con poca evidencia todavía'}).`], conf: Math.max(.4, c.conf('d', e.via)) }];
   }
   if (d0 && (mine.length || watched.length)) {
     const ref = (mine.length ? mine : watched)[0], span = rzDiff(m.year, ref.year), prior = +m.year < +ref.year;
-    R.profundizacion = [.7 + .12 * Math.min(3, mine.length + watched.length) + (sgd && sgd.s.pa ? .1 : 0), { v: [
-      [`${t0} es otra película de ${d0}, a quien ya viste en ${rzLis(mine.length ? mine : watched)}.`, ''],
-      [`¿Cómo se ve ${d0} ${span ? span + (prior ? ' antes' : ' después') : 'en otra etapa'}?`, `${t0} responde eso, tras ${rzLis(mine.length ? mine : watched)}.`],
-      [`${d0} otra vez, y no por repetir.`, `${t0} cambia ${m.country && m.country !== ref.country ? 'de país' : 'de época'} respecto de ${rzTit(ref)}.`],
-      [`Ya pasaste por ${rzLis(mine.length ? mine : watched)}; ${t0} sigue la obra de ${d0}.`, ''],
-      [`Seguir a ${d0} es ver cómo cambia con los años.`, `${t0} es el próximo punto.`],
-      [`De ${rzTit(ref)} a ${t0}: ${d0} en dos momentos.`, '']
-  ], mirar: 'Compará cómo organiza el espacio y el tiempo respecto de lo que ya viste de ' + d0 + '.', ev: [...evD, `Viste ${rzNum(Math.min(5, (mine.length || watched.length)))} película${(mine.length || watched.length) > 1 ? 's' : ''} de ${d0}.`], conf: Math.max(.5, c.conf('d', d0)) }];
+    R.profundizacion = [.7 + .12 * Math.min(3, mine.length + watched.length) + (sgd && sgd.s.pa ? .1 : 0), { sl: { t: t0, d: d0, refs: rzLis(mine.length ? mine : watched), ref: rzTit(ref), span, ant: prior ? 'antes' : 'después', cambio: m.country && ref.country && m.country !== ref.country ? 'de país' : 'de época', ew: ent && ent.n >= 2 ? (ent.w || 0) : '', en: ent && ent.n >= 2 ? ent.n : '', pa: sgd && sgd.s.pa || '' }, mirar: 'Compará cómo organiza el espacio y el tiempo respecto de lo que ya viste de ' + d0 + '.', ev: [...evD, `Viste ${rzNum(Math.min(5, (mine.length || watched.length)))} película${(mine.length || watched.length) > 1 ? 's' : ''} de ${d0}.`], conf: Math.max(.5, c.conf('d', d0)) }];
   }
-  { const th = strongTh[0]; if (th) { const like = c.like(th), nm = c.thN(th); if (like.length) R.continuidad = [.6 + .1 * Math.min(3, like.length) + .2 * c.conf('th', th), { v: [
-    [`${t0} sigue el hilo de «${nm}» que ya aparecía en ${rzLis(like)}.`, ''],
-    [`«${nm}», otra vez.`, `Estaba en ${rzLis(like)}; ${t0} lo mira${país ? ' desde el ' + país : ''}${dec ? ', en ' + dw : ''}.`],
-    [`Si te marcó ${rzLis(like)}, mirá ${t0}.`, `Comparte el tema: «${nm}».`],
-    [`${d0 ? d0 + ' toma' : 'Esta película toma'} un tema que ya conocés, «${nm}».`, `Lo viste en ${rzLis(like)}; acá cambia ${dec ? 'la época (' + dw + ')' : 'el punto de vista'}.`],
-    [`¿Te quedó pensando «${nm}» después de ${rzLis(like)}?`, `${t0} vuelve sobre eso.`],
-    [`Lo de «${nm}» en ${rzLis(like)} no era casual en tu gusto.`, `${t0} lo retoma${d0 ? ' con ' + d0 : ''}.`]
-  ], mirar: qm(th), ev: [`Películas tuyas con «${nm}»: ${rzLis(like)}.`], conf: Math.max(.35, c.conf('th', th)) }]; } }
-  { const th = strongTh[0] || null; for (const b of c.ths) { const x = TXI[String(b).replace(/^th:/, '')], op = x && x.opuesto_o_tension, A = op && TXI[op] && 'th:' + op; if (A && (T.th[A] || 0) > 1.4) { const na = (TXI[op] || {}).nombre, nb = c.thN(b), lk = c.like(A); R.contraste = [.8, { v: [
-    [`Hasta ahora, «${na}»${lk.length ? ' (' + rzLis(lk) + ')' : ''}.`, `${t0} va al lado opuesto, «${nb}».`],
-    [`${t0} contradice, con motivos, lo que venías viendo: «${nb}» frente a tu «${na}».`, ''],
-    [`Para ver «${na}» desde afuera, nada mejor que «${nb}».`, `${t0} lo hace${d0 ? ' con ' + d0 : ''}.`],
-    [`¿Y si el reverso de «${na}» te interesa?`, `${t0} trabaja «${nb}».`]
-  ], mirar: qm(b), ev: [`Tu afinidad más fuerte en esta pareja es «${na}»; la película aporta «${nb}».`], conf: Math.max(.35, c.conf('th', A)) }]; break; } } }
+  { const th = strongTh[0]; if (th) { const like = c.like(th), nm = c.thN(th); if (like.length) R.continuidad = [.6 + .1 * Math.min(3, like.length) + .2 * c.conf('th', th), { sl: { t: t0, tema: nm, refs: rzLis(like), pais: país, dw } , mirar: qm(th), ev: [`Películas tuyas con «${nm}»: ${rzLis(like)}.`], conf: Math.max(.35, c.conf('th', th)) }]; } }
+  { const th = strongTh[0] || null; for (const b of c.ths) { const x = TXI[String(b).replace(/^th:/, '')], op = x && x.opuesto_o_tension, A = op && TXI[op] && 'th:' + op; if (A && (T.th[A] || 0) > 1.4) { const na = (TXI[op] || {}).nombre, nb = c.thN(b), lk = c.like(A); R.contraste = [.8, { sl: { t: t0, a: na, b: nb, d: d0 || '' }, mirar: qm(b), ev: [`Tu afinidad más fuerte en esta pareja es «${na}»; la película aporta «${nb}».`], conf: Math.max(.35, c.conf('th', A)) }]; break; } } }
   { const dims = []; if (strongTh[0]) dims.push(['th', strongTh[0], '«' + c.thN(strongTh[0]) + '»']); if (tg) dims.push(['t', tg.id, tgn]); if (d0 && (T.d[d0] || 0) > 1) dims.push(['d', d0, d0]); if (m.country && (T.c[m.country] || 0) > 1) dims.push(['c', m.country, 'el ' + cineDe(m.country)]); if (dec && (T.y[dec] || 0) > 1) dims.push(['y', dec, dw]);
-    outer: for (let i = 0; i < dims.length; i++) for (let j = i + 1; j < dims.length; j++) { const A = dims[i], B = dims[j]; const co = hi.some(f => { const nn = rzNodes(f); return nn.some(([a, k]) => a === A[0] && k === A[1]) && nn.some(([a, k]) => a === B[0] && k === B[1]); }); if (!co) { R.puente = [.85 + .1 * Math.min(c.conf(A[0], A[1]), c.conf(B[0], B[1])), { v: [
-      [`${t0} junta ${A[2]} con ${B[2]}, dos cosas que te interesan por separado.`, ''],
-      [`¿Qué pasa cuando ${A[2]} se cruza con ${B[2]}?`, `${t0} es una respuesta posible${d0 ? ', firmada por ' + d0 : ''}.`],
-      [`${A[2][0].toUpperCase() + A[2].slice(1)}, por un lado; ${B[2]}, por otro.`, `${t0} los pone en la misma película.`],
-      [`${t0}${d0 ? ', de ' + d0 + ',' : ''} cruza dos hilos de tu gusto que venían separados: ${A[2]} y ${B[2]}.`, ''],
-      [`Si te interesan ${A[2]} y ${B[2]}, esta reúne las dos.`, ''],
-      [`Dos intereses tuyos, ${A[2]} y ${B[2]}, se encuentran en ${t0}.`, '']
-  ], mirar: A[0] === 'th' ? qm(A[1]) : (B[0] === 'th' ? qm(B[1]) : ''), ev: [`Afinidad A: ${A[2]}. Afinidad B: ${B[2]}. Ninguna película que valoraste las reúne.`], conf: Math.min(c.conf(A[0], A[1]), c.conf(B[0], B[1])) }]; break outer; } } }
-  if (tg && ['movimiento', 'corriente', 'subgenero'].includes(tg.t) && dec) R.contexto = [.55 + .1 * c.conf('t', tg.id), { v: [
-    [`${t0} muestra «${tg.n}» en ${dw}${país ? ', en el ' + país : ''}.`, ''],
-    [`Para ubicar «${tg.n}» en su momento: ${t0}.`, `Es de ${dw}${país ? ' y del ' + país : ''}.`],
-    [`${tg.n} no fue siempre lo mismo.`, `En ${t0} se ve cómo era en ${dw}${país ? ', en el ' + país : ''}.`],
-    [`Ya te interesaba «${tg.n}»; ${t0} es de ${dw}${país ? ' y viene del ' + país : ''}.`, ''],
-    [`Una mirada a «${tg.n}» desde ${dw}.`, `${t0}${d0 ? ', de ' + d0 : ''}.`]
-  ], mirar: '', ev: [`Corriente con más peso en tu gusto: ${tg.n}.`], conf: Math.max(.35, c.conf('t', tg.id)) }];
-  if (['canon', 'seed'].includes(m.src)) { const top = strongTh[0] ? '«' + c.thN(strongTh[0]) + '»' : (d0 && (T.d[d0] || 0) > 0 ? d0 : (tg ? tg.n : '')); if (top) R.canon = [.62, { v: [
-    [`${t0} es de las que otras películas citan o dan por sabidas.`, `Y encaja con tu interés por ${top}.`],
-    [`Todavía no figura entre las que viste: ${t0}.`, `Es del canon, y ${top} te lleva hasta ella.`],
-    [`Por ${top}, tarde o temprano aparece ${t0}.`, ''],
-    [`Una referencia que te falta: ${t0}.`, ''],
-    [`${t0} es una de esas películas que ordenan un territorio.`, `El tuyo incluye ${top}.`]
-  ], mirar: '', ev: [`Pertenece al canon y todavía no está en tu historial.`], conf: .5 }]; }
-  if (m.bucket === 'sur' || (!R.continuidad && !R.profundizacion && !R.puente && !R.genealogia)) { const link = strongTh[0] ? '«' + c.thN(strongTh[0]) + '»' : (d0 && (T.d[d0] || 0) > 0 ? d0 : (tg ? tg.n : '')); if (país && dec && link) R.sorpresa = [.5, { v: [
-    [`Un desvío: ${t0}, del ${país} de ${dw}.`, `Lo une a tu gusto ${link}.`],
-    [`Fuera de tu mapa habitual, pero con ${link} en común: ${t0}.`, ''],
-    [`${t0} sale de lo que solés ver (${país}, ${dw}).`, `El puente es ${link}.`],
-    [`¿Y si probás el ${país} de ${dw}?`, `${t0} comparte con tu gusto ${link}.`]
-  ], mirar: '', ev: [`Se sale de tus países y épocas más frecuentes; el vínculo es ${link}.`], conf: .3 }]; }
+    outer: for (let i = 0; i < dims.length; i++) for (let j = i + 1; j < dims.length; j++) { const A = dims[i], B = dims[j]; const co = hi.some(f => { const nn = rzNodes(f); return nn.some(([a, k]) => a === A[0] && k === A[1]) && nn.some(([a, k]) => a === B[0] && k === B[1]); }); if (!co) { R.puente = [.85 + .1 * Math.min(c.conf(A[0], A[1]), c.conf(B[0], B[1])), { sl: { t: t0, a: A[2], b: B[2], d: d0 || '' }, mirar: A[0] === 'th' ? qm(A[1]) : (B[0] === 'th' ? qm(B[1]) : ''), ev: [`Afinidad A: ${A[2]}. Afinidad B: ${B[2]}. Ninguna película que valoraste las reúne.`], conf: Math.min(c.conf(A[0], A[1]), c.conf(B[0], B[1])) }]; break outer; } } }
+  if (tg && ['movimiento', 'corriente', 'subgenero'].includes(tg.t) && dec) R.contexto = [.55 + .1 * c.conf('t', tg.id), { sl: { t: t0, tag: tg.n, dw, pais: país }, mirar: '', ev: [`Corriente con más peso en tu gusto: ${tg.n}.`], conf: Math.max(.35, c.conf('t', tg.id)) }];
+  if (['canon', 'seed'].includes(m.src)) { const top = strongTh[0] ? '«' + c.thN(strongTh[0]) + '»' : (d0 && (T.d[d0] || 0) > 0 ? d0 : (tg ? tg.n : '')); if (top) R.canon = [.62, { sl: { t: t0, top }, mirar: '', ev: [`Pertenece al canon y todavía no está en tu historial.`], conf: .5 }]; }
+  if (m.bucket === 'sur' || (!R.continuidad && !R.profundizacion && !R.puente && !R.genealogia)) { const link = strongTh[0] ? '«' + c.thN(strongTh[0]) + '»' : (d0 && (T.d[d0] || 0) > 0 ? d0 : (tg ? tg.n : '')); if (país && dec && link) R.sorpresa = [.5, { sl: { t: t0, pais: país, dw, link }, mirar: '', ev: [`Se sale de tus países y épocas más frecuentes; el vínculo es ${link}.`], conf: .3 }]; }
   return R;
 }
 // Elige la ruta con mejor fuerza menos el castigo por repetir; guarda la elección en el film
@@ -5165,14 +5191,27 @@ function rzElegir(m, T) {
   const sc = r => R[r][0] - (r === last ? 1.2 : r3.includes(r) ? .5 : 0) + (r6.includes(r) ? 0 : .25) - (decRun && c.dec ? .1 : 0);
   const best = rs.sort((a, b) => sc(b) - sc(a))[0]; return { ruta: best, f: R[best][0], adj: sc(best), data: R[best][1], ctx: c };
 }
+// Arma la frase a partir de la base RZF (public/razones.js): sólo usa formas cuyos datos existen de verdad
+const rzSlotOk = v => v !== undefined && v !== null && v !== '' && v !== 0;
+const rzCap = x => x.replace(/^([¿¡«"]*)(\p{L})/u, (_, p, c) => p + c.toUpperCase());
+function rzForma(ruta, sl) {
+  const fs = RZF.filter(f => f[1] === ruta && f[3].every(k => rzSlotOk(sl[k])));
+  if (!fs.length) return null;
+  const fill = x => rzCap(x.replace(/\{(\w+)\}/g, (_, k) => sl[k] === undefined ? '' : sl[k]).trim());
+  const op = x => x.split(/\s+/).slice(0, 2).join(' ').toLowerCase(), tipos = RZ.tipos || (RZ.tipos = []);
+  const cand = fs.map(f => ({ f, s1: fill(f[4]), s2: f[5] ? fill(f[5]) : '' }));
+  let pool = cand.filter(c => !RZ.plant.includes(c.f[0]) && !RZ.ap.includes(op(c.s1)) && !tipos.slice(-2).includes(c.f[2]));
+  if (!pool.length) pool = cand.filter(c => !RZ.plant.includes(c.f[0]));
+  if (!pool.length) pool = cand;
+  const c = pool[Math.floor(Math.random() * pool.length)]; tipos.push(c.f[2]); while (tipos.length > 12) tipos.shift();
+  return c;
+}
 function rzRazon(m, T) {
   const z = rzElegir(m, T); if (!z || z.data.conf < .35) { m.whyD = null; return null; } const D = z.data, op = x => x.split(/\s+/).slice(0, 2).join(' ').toLowerCase();
-  let idx = D.v.map((_, i) => i).filter(i => !RZ.plant.includes(z.ruta + ':' + i) && !RZ.ap.includes(op(D.v[i][0])));
-  if (!idx.length) idx = D.v.map((_, i) => i).filter(i => !RZ.plant.includes(z.ruta + ':' + i)); if (!idx.length) idx = D.v.map((_, i) => i);
-  const i = idx[Math.floor(Math.random() * idx.length)], [s1, s2] = D.v[i], hedge = D.conf < .4 ? RP([' Es una apuesta: todavía tengo pocos datos sobre este costado de tu gusto.', ' Lo planteo como hipótesis, porque aún conozco poco esta parte de tu gusto.']) : '';
-  let txt = s2 ? s1 + ' ' + s2 : s1;
-  RZ.rutas.push(z.ruta); RZ.plant.push(z.ruta + ':' + i); RZ.ap.push(op(s1)); RZ.decs.push(z.ctx.dec || null); RZ.dirs.push(z.ctx.d0 || null); for (const k of ['rutas', 'plant', 'ap', 'decs', 'dirs']) while (RZ[k].length > 12) RZ[k].shift();
-  m.whyD = { ruta: z.ruta, mirar: D.mirar || '', ev: D.ev || [], conf: D.conf };
+  const c = rzForma(z.ruta, D.sl || {}); if (!c) { m.whyD = null; return null; }
+  const txt = c.s2 ? c.s1 + ' ' + c.s2 : c.s1;
+  RZ.rutas.push(z.ruta); RZ.plant.push(c.f[0]); RZ.ap.push(op(c.s1)); RZ.decs.push(z.ctx.dec || null); RZ.dirs.push(z.ctx.d0 || null); for (const k of ['rutas', 'plant', 'ap', 'decs', 'dirs']) while (RZ[k].length > 12) RZ[k].shift();
+  m.whyD = { ruta: z.ruta, forma: c.f[0], mirar: D.mirar || '', ev: D.ev || [], conf: D.conf };
   return txt.replace(/\s+/g, ' ').replace(/\s([.,;])/g, '$1');
 }
 const rzDet = m => { const d = m.whyD; if (!d || !m.why || /^Ya la viste: para/.test(m.why)) return ''; return `<details class="wyd"><summary>Ver por qué</summary><p><b>${esc(RZNAME[d.ruta] || '')}.</b> ${d.conf >= .6 ? 'Hay bastante evidencia en tu historial.' : d.conf >= .4 ? 'Hay evidencia moderada en tu historial.' : 'Hay poca evidencia todavía: es una hipótesis.'}</p>${d.mirar ? `<p><i>Qué mirar:</i> ${esc(d.mirar)}</p>` : ''}${(d.ev || []).length ? `<ul>${d.ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</details>`; };
@@ -6450,7 +6489,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 18/12 14:10 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 19/12 14:20 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
