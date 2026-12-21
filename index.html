@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://upload.wikimedia.org https://i.ytimg.com data:; connect-src https://en.wikipedia.org https://es.wikipedia.org https://fr.wikipedia.org https://it.wikipedia.org https://de.wikipedia.org https://pt.wikipedia.org https://commons.wikimedia.org https://www.wikidata.org https://en.wikiquote.org https://api.openalex.org https://openlibrary.org https://query.wikidata.org https://archive.org https://doaj.org https://api.semanticscholar.org https://api.crossref.org https://api.mymemory.translated.net https://api.archives-ouvertes.fr https://zenodo.org https://lingva.ml; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src https://upload.wikimedia.org https://i.ytimg.com data:; connect-src https://en.wikipedia.org https://es.wikipedia.org https://fr.wikipedia.org https://it.wikipedia.org https://de.wikipedia.org https://pt.wikipedia.org https://commons.wikimedia.org https://www.wikidata.org https://en.wikiquote.org https://api.openalex.org https://openlibrary.org https://query.wikidata.org https://archive.org https://doaj.org https://api.semanticscholar.org https://api.crossref.org https://api.mymemory.translated.net https://api.archives-ouvertes.fr https://zenodo.org https://lingva.ml https://translate.googleapis.com; base-uri 'none'; form-action 'none'">
 <title>Films</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14181c">
@@ -796,6 +796,8 @@ button,a,input,select{touch-action:manipulation}
 .gcv img{width:100%;height:100%;object-fit:cover}.gcv i{font:700 26px Georgia,serif;color:#567}
 .cbox{display:block;width:100%;text-align:left;background:#12171d;border:1px solid #2b343c;border-radius:10px;padding:12px;margin:6px 0;color:var(--tx)}
 .cbox b{display:block;font-size:15px;margin:3px 0}.cbox span:not(.fn){display:block;font-size:13px;line-height:1.4}.cbox em{display:block;margin-top:6px;font-size:11px;color:#8c9;font-style:normal}
+
+.diagw{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px}.diagb{background:#14161c;border:1px solid #3a3f4b;border-radius:14px;padding:16px;max-width:460px;width:100%;max-height:85vh;overflow:auto}.diagb table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}.diagb td{padding:5px 6px;border-bottom:1px solid #2a2e38;vertical-align:top}.diagb td:last-child{text-align:right}
 </style>
 </head>
 <body>
@@ -3084,7 +3086,12 @@ button,a,input,select{touch-action:manipulation}
     const k = 'cine:tr:' + (from === 'en' ? '' : from + ':') + text; if (TRC.has(k)) return TRC.get(k);
     let v = null; try { v = localStorage.getItem(k); } catch (_) {}
     if (!v) {
-      try {
+      try { // traductor principal (sin clave)
+        const g = await (await nf('https://translate.googleapis.com/translate_a/single?' + new URLSearchParams({ client: 'gtx', sl: from, tl: 'es', dt: 't', q: text }))).json();
+        const t0 = Array.isArray(g && g[0]) ? g[0].map(z => z && z[0]).filter(Boolean).join('') : '';
+        if (t0 && t0.length > 1) { v = t0; try { localStorage.setItem(k, v); } catch (_) {} }
+      } catch (_) {}
+      if (!v) try {
         const j = await (await nf('https://api.mymemory.translated.net/get?' + new URLSearchParams({ q: text, langpair: from + '|es' }))).json();
         const t = j && j.responseData && j.responseData.translatedText;
         if (t && +j.responseStatus === 200 && !/MYMEMORY|QUERY LENGTH|INVALID/i.test(t)) { v = t; try { localStorage.setItem(k, v); } catch (_) {} }
@@ -3095,7 +3102,7 @@ button,a,input,select{touch-action:manipulation}
       } catch (_) {} }
     }
     if (v && langOf(v) !== 'es') v = null;
-    TRC.set(k, v); return v;
+    if (v) TRC.set(k, v); return v;
   }
   // Títulos de textos: siempre en español. Si ya lo están se dejan; si no, se traducen (con caché); si no se puede, se descartan.
   const ENW = /\b(the|of|and|in|on|for|with|to|from|by|an|is|are|its|his|her|between|through|about|toward|towards|after|before|film|films|cinema|movie|movies|study|studies|analysis|history|theory|director|politics|reading|aesthetics|narrative|cinematic|screen|new|world|time|life|love|war|dream|review|reviews|essay|interview|notes|portrait|criticism|critic|critics|masterpiece|classic|great|best|years|man|woman|house|night|day)\b|\w's\b/gi;
@@ -3119,34 +3126,38 @@ button,a,input,select{touch-action:manipulation}
     return out.filter(Boolean);
   }
   // Textos académicos: los busca el algoritmo en OpenAlex y deja sólo los de acceso abierto que llevan directo al PDF.
-  async function papers(title, dir, year, terms) {
+  async function papers(title, dir, year, terms) { // con caché en el dispositivo (30 días si hubo estudios, 1 día si no)
+    const ck = 'cine:pap2:' + norm(title) + '|' + norm(dir || '') + '|' + (terms || []).length;
+    try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < (c.v.estudios.length ? 30 : 1) * 864e5) return { ...c.v, diag: [...(c.v.diag || []), ['caché', 'resultado guardado en el dispositivo', 1]] }; } catch (_) {}
+    const v = await papers0(title, dir, year, terms);
+    try { if (v.estudios && v.diag && !v.diag.some(d => d[2] === 'error' && !v.estudios.length)) localStorage.setItem(ck, JSON.stringify({ t: Date.now(), v: { textos: v.textos, citas: v.citas, estudios: v.estudios, absr: v.absr, diag: v.diag, ambito: v.ambito } })); } catch (_) {}
+    return v;
+  }
+  async function papers0(title, dir, year, terms) {
     const nt = norm(title); if (nt.length < 3) return { textos: [], citas: [] };
-    const url = 'https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + title + '" ' + (dir || '') + ' film', filter: 'open_access.is_oa:true', 'per-page': '25', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' });
-    const j = await (await nf(url)).json();
+    const DG = []; // diagnóstico: cuántos resultados da cada fuente y cuántos pasan cada filtro
     const last = dir ? norm(sur(dir)) : '', ndir = dir ? norm(dir) : '';
     const pdf = x => { const l = x.best_oa_location && x.best_oa_location.pdf_url; return l && /^https:\/\//.test(l) ? l : null; };
     const link = x => pdf(x) || ((x.best_oa_location && x.best_oa_location.landing_page_url) || (x.primary_location && x.primary_location.landing_page_url) || '').replace(/^(?!https:\/\/).*$/, '') || null;
     const FW = /\b(films?|cinema|cinematic|movie|filmmaker|director|pel[ií]culas?|cine|cinematogr[aá]fic[oa]s?|cineasta|cin[eé]ma|filme|cinematografia)\b/i;
-    const byTitle = ({ x, abs }) => { const hay = norm((x.title || '') + ' ' + abs), raw = (x.title || '') + ' ' + abs; return link(x) && hay.includes(nt) && FW.test(raw) && (nt.length >= 8 || (last && hay.includes(last))); };
-    let rel = (j.results || []).map(x => ({ x, abs: absText(x) })).filter(byTitle);
-    // Si no hay nada sobre el film en sí, se buscan estudios sobre su director (el nombre completo tiene que figurar en el texto)
-    if (!rel.length && dir && dir.trim().split(/\s+/).length >= 2) {
-      try {
-        const j2 = await (await nf('https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + dir + '" film', filter: 'open_access.is_oa:true', 'per-page': '25', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' }))).json();
-        rel = (j2.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(ndir) && FW.test((x.title || '') + ' ' + abs));
-      } catch (_) {}
-    }
-    // Último recurso: estudios sobre su corriente o subgénero (el texto tiene que nombrar esa corriente y hablar de cine)
-    let alt = [];
-    if (!rel.length && terms && terms.length) {
-      for (const tm of terms.slice(0, 2)) {
-        try {
-          const j3 = await (await nf('https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + tm + '" cinema', filter: 'open_access.is_oa:true', 'per-page': '15', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' }))).json();
-          const nk = norm(tm), got = (j3.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(nk) && FW.test((x.title || '') + ' ' + abs));
-          if (got.length) { rel = got; alt = [nk]; break; }
-        } catch (_) {}
-      }
-    }
+    const AU = a => (a || []).map(n => ({ author: { display_name: n } }));
+    // Cuatro bases abiertas, sin clave, en paralelo; todas se llevan a la misma forma
+    const OAS = 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language';
+    const qOA = async (q, tag) => { try { const j = await (await nf('https://api.openalex.org/works?' + new URLSearchParams({ search: q, 'per-page': '25', select: OAS }))).json(); const r = (j.results || []).map(x => ({ x, abs: absText(x) })); DG.push([tag, 'OpenAlex', r.length]); return r; } catch (_) { DG.push([tag, 'OpenAlex', 'error']); return []; } };
+    const qS2 = async (q, tag) => { try { const j = await (await nf('https://api.semanticscholar.org/graph/v1/paper/search?' + new URLSearchParams({ query: q, limit: '15', fields: 'title,year,venue,authors,openAccessPdf,abstract,citationCount,paperId' }))).json(); const r = (j.data || []).filter(z => z.title && z.abstract).map(z => ({ x: { title: z.title, publication_year: z.year, authorships: AU((z.authors || []).map(a => a.name)), best_oa_location: { pdf_url: z.openAccessPdf && z.openAccessPdf.url, landing_page_url: 'https://www.semanticscholar.org/paper/' + z.paperId }, primary_location: { source: { display_name: z.venue } }, cited_by_count: z.citationCount || 0, language: 'en' }, abs: z.abstract })); DG.push([tag, 'Semantic Scholar', r.length]); return r; } catch (_) { DG.push([tag, 'Semantic Scholar', 'error']); return []; } };
+    const qCR = async (q, tag) => { try { const j = await (await nf('https://api.crossref.org/works?' + new URLSearchParams({ 'query.bibliographic': q, rows: '20', select: 'title,abstract,author,issued,URL,container-title,language,is-referenced-by-count', filter: 'has-abstract:true' }))).json(); const r = ((j.message && j.message.items) || []).filter(z => z.title && z.title[0] && z.abstract && /^https:\/\//.test(z.URL || '')).map(z => ({ x: { title: z.title[0], publication_year: z.issued && z.issued['date-parts'] && z.issued['date-parts'][0] && z.issued['date-parts'][0][0], authorships: AU((z.author || []).map(a => [a.given, a.family].filter(Boolean).join(' '))), best_oa_location: { landing_page_url: z.URL }, primary_location: { source: { display_name: (z['container-title'] || [])[0] } }, cited_by_count: z['is-referenced-by-count'] || 0, language: z.language }, abs: tagless(z.abstract) })); DG.push([tag, 'Crossref', r.length]); return r; } catch (_) { DG.push([tag, 'Crossref', 'error']); return []; } };
+    const qDJ = async (q, tag) => { try { const j = await (await nf('https://doaj.org/api/search/articles/' + encodeURIComponent(q) + '?pageSize=15')).json(); const r = (j.results || []).map(z => z.bibjson).filter(z => z && z.title && z.abstract).map(z => { const u = ((z.link || []).find(l => l.type === 'fulltext') || {}).url; return { x: { title: z.title, publication_year: +z.year || null, authorships: AU((z.author || []).map(a => a.name)), best_oa_location: { pdf_url: null, landing_page_url: u }, primary_location: { source: { display_name: z.journal && z.journal.title } }, cited_by_count: 0, language: null }, abs: z.abstract }; }); DG.push([tag, 'DOAJ', r.length]); return r; } catch (_) { DG.push([tag, 'DOAJ', 'error']); return []; } };
+    const qAll = (q, tag) => Promise.all([qOA(q, tag), qS2(q, tag), qCR(q, tag), qDJ(q, tag)]).then(r => r.flat());
+    const T0 = String(title).replace(/\s*\(.*?\)\s*/g, ' ').trim();
+    const tm = (terms || []).slice(0, 2);
+    const [rFilm, rDir, ...rTerms] = await Promise.all([qAll('"' + T0 + '" ' + (dir || '') + ' film', 'film'), dir && dir.trim().split(/\s+/).length >= 2 ? qAll('"' + dir + '" film', 'director') : Promise.resolve([]), ...tm.map(t => qAll('"' + t + '" cinema', 'corriente'))]);
+    const dedup = arr => { const seen = new Set(); return arr.filter(({ x }) => { const k = norm(x.title || '').slice(0, 60); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
+    const byTitle = ({ x, abs }) => { const hay = norm((x.title || '') + ' ' + abs), raw = (x.title || '') + ' ' + abs; return link(x) && abs.length >= 120 && hay.includes(nt) && FW.test(raw) && (nt.length >= 8 || (last && hay.includes(last))); };
+    const byDir = ({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(ndir) && FW.test((x.title || '') + ' ' + abs);
+    let rel = dedup(rFilm).filter(byTitle), scope = 'film', alt = [];
+    DG.push(['filtro', 'sobre el film', rel.length]);
+    if (!rel.length && ndir) { rel = dedup(rDir).filter(byDir); scope = 'director'; DG.push(['filtro', 'sobre el director', rel.length]); }
+    if (!rel.length) for (let i = 0; i < tm.length; i++) { const nk = norm(tm[i]); const got = dedup(rTerms[i] || []).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(nk) && FW.test((x.title || '') + ' ' + abs)); DG.push(['filtro', 'sobre «' + tm[i] + '»', got.length]); if (got.length) { rel = got; alt = [nk]; scope = 'corriente'; break; } }
     rel = rel.sort((a, b) => (b.x.cited_by_count || 0) - (a.x.cited_by_count || 0)).slice(0, 6);
     const who = x => { const a = (x.authorships || []).map(z => z.author && z.author.display_name).filter(Boolean); return a.length > 2 ? a.slice(0, 2).join(', ') + ' et al.' : a.join(', ') || 'Autoría no indicada'; };
     const venue = x => (x.primary_location && x.primary_location.source && x.primary_location.source.display_name) || '';
@@ -3154,7 +3165,7 @@ button,a,input,select{touch-action:manipulation}
     // El idioma se decide por el texto, no por la etiqueta de la base (hay artículos "es" con resumen en inglés)
     const EN2 = /\b(the|of|and|in|is|are|was|were|this|that|with|which|as|for|by|an|its|it|from|at|has|have|be|been|we|their|between|these|can|not)\b/gi, ES2 = /\b(el|la|los|las|de|del|y|en|que|con|para|por|un|una|se|es|su|sus|al|como|más|entre|este|esta|lo|son|fue)\b/gi;
     const isEsTxt = t => langOf(t) === 'es';
-    const toEs = async arr => { const o = []; for (const t of arr) { let v = isEsTxt(t) ? t : (t.length > 480 ? null : await tr(t, langOf(t))); if (!v || !isEsTxt(v)) return []; o.push(v); } return o; };
+    const toEs = async arr => { const o = []; for (const t of arr) { let v = t; if (!isEsTxt(t)) { const parts = t.length > 450 ? t.split(/(?<=[,;:.])\s+/).reduce((a, w) => { const l = a[a.length - 1]; if (l && (l + ' ' + w).length <= 450) a[a.length - 1] = l + ' ' + w; else a.push(w); return a; }, []) : [t]; const out = []; for (const q of parts) { const r = q.length > 480 ? null : await tr(q, langOf(q)); if (!r) { out.length = 0; break; } out.push(r); } v = out.length ? out.join(' ') : null; } if (!v || !isEsTxt(v)) return []; o.push(v); } return o; };
     const x_lang_of = () => 'en';
     const ANA = /^(?:Este|Esta|Estos|Estas|Esto|Ello|Así|Sin embargo|Por (?:ello|lo tanto|eso|tanto)|Además|También|Pero|Y|Dich[oa]s?|Tal(?:es)?|Ésta|Éste|This|These|Those|However|Thus|Therefore|Moreover|Also|But|It|Its|They|Such|Then|Hence|In addition)(?![A-Za-zÀ-ÿ])/;
     // Frases de "presentación" del propio artículo ("este artículo trata de…") no dicen nada del film
@@ -3170,9 +3181,9 @@ button,a,input,select{touch-action:manipulation}
       if (es) citas.push({ texto: es, autor: who(x), fuente: (x.title || '').slice(0, 90), url: link(x), auto: true, trad: !isEsTxt(raw) });
     }
     // Lo que dicen los estudios: un fragmento seguido (1–2 frases contiguas) que nombre la película y se entienda solo, en español, con autoría, título y enlace
-    const estudios = [];
+    const estudios = []; let cNoSent = 0, cNoTr = 0, cNoTit = 0;
     for (const { x, abs } of rel) {
-      if (estudios.length >= 2) break;
+      if (estudios.length >= 3) break;
       if (abs.length < 200) continue;
       const S = sents(abs), ok = (s, i) => s && nw(s) >= 9 && nw(s) <= 45 && !BAD.test(s) && !PLOT.test(s) && /[.!?"»]$/.test(s);
       let best = null;
@@ -3182,14 +3193,15 @@ button,a,input,select{touch-action:manipulation}
         if (!v) return;
         if (!best || v > best.v) best = { v, ss: two ? [s, nx] : [s] };
       });
-      if (!best) continue;
-      const es = await toEs(best.ss); if (!es.length) continue;
+      if (!best) { cNoSent++; continue; }
+      const es = await toEs(best.ss); if (!es.length) { cNoTr++; continue; }
       const orig = best.ss.some(t => !isEsTxt(t));
       const tit = await titEs((x.title || '').slice(0, 140), isEsTxt(x.title || '') ? 'es' : 'en'); 
-      estudios.push({ texto: es.join(' '), autor: who(x), titulo: (tit || '').slice(0, 110), anio: x.publication_year, url: link(x), trad: orig });
+      if (!tit) cNoTit++; estudios.push({ texto: es.join(' '), autor: who(x), titulo: (tit || '').slice(0, 110), anio: x.publication_year, url: link(x), trad: orig, ambito: scope });
     }
+    DG.push(['frases', 'estudios sin frase útil', cNoSent], ['traducción', 'estudios perdidos por no poder traducir', cNoTr], ['resultado', 'estudios que salieron', estudios.length]);
     const absr = rel.slice(0, 4).map(({ x, abs }) => ({ abs, autor: who(x), titulo: (x.title || '').slice(0, 90), url: link(x), anio: x.publication_year, lang: x.language }));
-    return { textos, citas, estudios, absr };
+    return { textos, citas, estudios, absr, diag: DG, ambito: scope };
   }
   // ---------- fuentes extra, todas sin clave (si una falla, la app sigue sin ella) ----------
   // Wikidata SPARQL: grafo de influencias entre directores (influyó en / fue influido por).
@@ -4086,9 +4098,8 @@ button,a,input,select{touch-action:manipulation}
       const libres = ABSX.map(x => ({ titulo: x.titulo, lang: x.lang, detalle: [x.autor, x.anio, 'Acceso libre · ' + x.fuente].filter(Boolean).join(' · '), url: x.url, sello: false }));
       reading.textos = await esItems([...reading.textos.map(x => ({ ...x, sello: true })), ...libres]);
       for (const c of reading.citas) if (c.tipo === 'acad' || c.tipo === 'ensayo') { const bare = String(c.fuente || '').replace(/ \(\d{4}\)$/, ''), yr = (String(c.fuente || '').match(/ \(\d{4}\)$/) || [''])[0]; const t = await titEs(bare, c.lang); if (t) c.fuente = t + yr; }
-      for (const e of (pap.estudios || [])) { const t = await titEs(e.titulo, 'en'); if (t) e.titulo = t; else e.drop = true; }
-      pap.estudios = (pap.estudios || []).filter(e => !e.drop);
-      return { review: rev, archive, citasRel: RELV, criticas, estudios: pap.estudios || [], reading };
+      for (const e of (pap.estudios || [])) { const t = await titEs(e.titulo, 'en'); if (t) e.titulo = t; else e.titulo = ''; }
+      return { review: rev, archive, citasRel: RELV, criticas, estudios: pap.estudios || [], reading, diag: pap.diag || [], ambito: pap.ambito || '' };
     })();
     slow.catch(() => {}); XTRA.set(id, slow);
     return Object.assign(base, {
@@ -5074,8 +5085,29 @@ const io = new IntersectionObserver(es => es.forEach(x => {
   if (x.isIntersecting && id) itlTick(id);
   if (x.isIntersecting) onScroll();
 }), { rootMargin: '0px 0px -12% 0px' });
+function richGrow(m) { // los films que resultan tener estudios entran solos a la porción de "más información" de Descubrir
+  try {
+    if (!(m.estudios || []).length || !m.title) return;
+    const L = JSON.parse(localStorage.getItem('cine:rich') || '[]'); if (L.some(x => x.t === m.title)) return;
+    L.push({ t: m.title, y: +m.year || 0 }); localStorage.setItem('cine:rich', JSON.stringify(L.slice(-300)));
+  } catch (_) {}
+}
+function diagOpen(m) { // modo diagnóstico: 5 toques seguidos sobre el título de la ficha
+  const lib = (() => { try { return studyKit(m).take(() => true, 3).length; } catch (_) { return '?'; } })();
+  const rows = [['biblioteca', 'fragmentos propios que califican', lib], ...((m.diag || []).map(d => d.map(String)))];
+  const w = document.createElement('div'); w.className = 'diagw';
+  w.innerHTML = `<div class="diagb"><b>Diagnóstico · ${esc(m.title)}</b><p class="note">Qué encontró cada fuente y dónde se pierde. Mandame una captura.</p><table>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><b>${esc(r[2])}</b></td></tr>`).join('')}</table><p class="note">Estudios mostrados: ${(m.estudios || []).length}${m.ambito ? ' · ámbito: ' + esc(m.ambito) : ''}${m.extra ? ' · (todavía cargando)' : ''}</p><button class="cta g">Cerrar</button></div>`;
+  w.onclick = e => { if (e.target === w || e.target.tagName === 'BUTTON') w.remove(); };
+  document.body.appendChild(w);
+}
+let DGT = { id: 0, n: 0, t: 0 };
+document.addEventListener('click', e => {
+  const h = e.target.closest && e.target.closest('h2.ft'); if (!h) return; const a = h.closest('article[data-id]'); if (!a) return;
+  const id = +a.dataset.id, now = Date.now(); DGT = DGT.id === id && now - DGT.t < 1500 ? { id, n: DGT.n + 1, t: now } : { id, n: 1, t: now };
+  if (DGT.n >= 5) { DGT.n = 0; const m = F.get(id); if (m) diagOpen(m); }
+});
 async function loadExtra(m) { // lo lento (estudios, reseñas, críticas) llega después y se suma sin frenar la ficha
-  try { const x = await api('/api/movieextra/' + m.id); if (x && typeof x === 'object' && Object.keys(x).length) { Object.assign(m, x); m.extra = false; paint(m); if (lastId === m.id) setCur(m, true); } } catch (_) {}
+  try { const x = await api('/api/movieextra/' + m.id); if (x && typeof x === 'object' && Object.keys(x).length) { Object.assign(m, x); m.extra = false; richGrow(m); paint(m); if (lastId === m.id) setCur(m, true); } } catch (_) {}
 }
 async function loadDetails(m) {
   try { Object.assign(m, await api('/api/movie/' + m.id)); if (m.extra) loadExtra(m); paint(m); if (lastId === m.id) setCur(m, true); for (const L of [S.wl, S.vw]) if (L[m.id]) { Object.assign(L[m.id], { poster: m.poster, posterHD: m.posterHD, pv: 1 }); save(); } } catch (_) { /* queda con los datos básicos */ }
@@ -5346,7 +5378,7 @@ async function facets(m) {
 }
 /* ---------- películas con más información: ~40% de Descubrir ---------- */
 const RICH = { left: null, busy: false };
-function richInit() { if (RICH.left) return; const L = ((window.BIBLIO || {}).ricas || []).slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } RICH.left = L; }
+function richInit() { if (RICH.left) return; let ex = []; try { ex = JSON.parse(localStorage.getItem('cine:rich') || '[]').map(x => ({ t: x.t, y: x.y })); } catch (_) {} const L = [...((window.BIBLIO || {}).ricas || []), ...ex.filter(x => x.t)]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } RICH.left = L; }
 async function richFetch(g0) { // trae de a 4 títulos con material de la biblioteca (guías y fragmentos) y los suma a la cola
   richInit(); { const f = fNorm(S.fil); if (f && f.ci.length) return; } if (RICH.busy || !RICH.left.length) return; RICH.busy = true;
   try {
@@ -6599,7 +6631,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 20:10 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 21:00 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -6706,7 +6738,7 @@ function studyKit(m) {
   const pool = bibPool(m), used = new Set(), F = bFu(), B = bibCitas();
   const why = r => { const o = ['film', 'dir', 'tag', 'cty', 'tec', 'era', 'tem'].find(k => r.p[k]); return o ? WHYL[o] : 'para pensar el cine'; };
   const take = (flt, n, rank) => {
-    const c = pool.filter(r => (r.p.film || r.p.dir) && r.s >= 4 && flt(r) && !used.has(r.x.id)).sort((a, b) => (rank ? rank(b) - rank(a) : b.s - a.s) || hsh(m.id + a.x.id) - hsh(m.id + b.x.id)), out = [], src = new Set();
+    const hasFD = pool.some(r => (r.p.film || r.p.dir) && r.s >= 4), c = pool.filter(r => (hasFD ? (r.p.film || r.p.dir) && r.s >= 4 : r.p.tag && r.s >= 3) && flt(r) && !used.has(r.x.id)).sort((a, b) => (rank ? rank(b) - rank(a) : b.s - a.s) || hsh(m.id + a.x.id) - hsh(m.id + b.x.id)), out = [], src = new Set();
     for (const r of c) { if (out.length >= n) break; if (src.has(r.x.fuente) && c.some(z => !src.has(z.x.fuente) && !out.includes(z) && !used.has(z.x.id))) continue; src.add(r.x.fuente); out.push(r); used.add(r.x.id); }
     return out;
   };
