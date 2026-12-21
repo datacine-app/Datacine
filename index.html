@@ -4525,6 +4525,7 @@ function migrate(o) {
   if (!Array.isArray(r.fav.d)) r.fav.d = []; r.fav.d = r.fav.d.filter(x => typeof x === 'string').slice(0, 10); for (const k of ['c', 'y']) if (!r.fav[k] || typeof r.fav[k] !== 'object') r.fav[k] = {}; if (!Array.isArray(r.disc.fv)) r.disc.fv = [];
   for (const k of ['ctl']) for (const q of ['si', 'no', 'ps']) if (!r[k][q] || typeof r[k][q] !== 'object') r[k][q] = {};
   for (const k of ['st', 'lb', 'learned', 'wl', 'vw', 'tgw', 'tgm', 'skd', 'rel']) if (!r[k] || typeof r[k] !== 'object' || Array.isArray(r[k])) r[k] = {};
+  r.lists = []; // las listas se eliminaron: solo queda la búsqueda al azar
   for (const k of ['seen', 'lists', 'dused', 'dfail']) if (!Array.isArray(r[k])) r[k] = [];
   if (!r.vs || typeof r.vs !== 'object') r.vs = b.vs; for (const k of ['f', 'd', 'last']) if (!r.vs[k] || typeof r.vs[k] !== 'object' || Array.isArray(r.vs[k])) r.vs[k] = {}; if (!Array.isArray(r.vs.skip)) r.vs.skip = []; r.vs.n = +r.vs.n || 0; r.vs.tab = r.vs.tab === 'd' ? 'd' : 'f'; r.vs.mode = r.vs.mode === 't' ? 't' : r.vs.mode === 'g' ? 'g' : 'd'; if (!r.vs.t || typeof r.vs.t !== 'object' || !Array.isArray(r.vs.t.cur)) r.vs.t = null; if (!Array.isArray(r.vs.camp)) r.vs.camp = []; if (!Array.isArray(r.vs.hist)) r.vs.hist = []; if (!r.vs.ach || typeof r.vs.ach !== 'object' || Array.isArray(r.vs.ach)) r.vs.ach = {};
   { // perfil v3: se conserva lo existente y se completa lo que falte; se acotan los tamaños
@@ -6516,7 +6517,6 @@ function renderAcc() {
       + (items.length > LIM.vw ? `<button class="btn" data-more="vw">Mostrar ${Math.min(15, items.length - LIM.vw)} más</button>` : '');
     { const v = items.slice(0, LIM.vw); ensurePosters(v.map(x => x.m).filter(Boolean), v.map(x => x.e).filter(Boolean)); }
   } else if (ATAB === 'top') renderTop(box);
-  else if (ATAB === 'ls') renderLs(box);
   else if (ATAB === 'bib') box.innerHTML = bibliotecaHtml() || '<p class="fine">Todavía no hay libros ni PDF cargados.</p>';
   else if (ATAB === 'pf') renderPf(box);
   else if (ATAB === 'inv') renderInv(box);
@@ -6530,7 +6530,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 05:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 06:05 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -6572,9 +6572,6 @@ $('#acc').addEventListener('click', async e => {
     catch (_) { toast('No pude buscarla ahora.'); }
     return;
   }
-  const lr = e.target.closest('[data-lrm]'); if (lr) { const [lid, fid] = lr.dataset.lrm.split('|'); const l = S.lists.find(x => x.id === lid); if (l) { l.films = l.films.filter(f => String(f.id) !== fid); save(); renderAcc(); } return; }
-  const lp = e.target.closest('[data-lrandp]'); if (lp) { const l0 = S.lists.find(x => x.id === lp.dataset.lrandp); addRandom(lp.dataset.lrandp, l0 && l0.nombre.replace(/^[^:]+: /, ''), lp, lp.dataset.lt).then(ok => { if (ok) renderAcc(); }); return; }
-  const ld = e.target.closest('[data-ldel]'); if (ld) { S.lists = S.lists.filter(x => x.id !== ld.dataset.ldel); save(); renderAcc(); return; }
   const ir = e.target.closest('[data-invread]'); if (ir) { const x = S.inv.items.find(z => z.id === ir.dataset.invread); if (x) { x.leido = !x.leido; save(); renderAcc(); } return; }
   const idl = e.target.closest('[data-invdel]'); if (idl) { S.inv.items = S.inv.items.filter(z => z.id !== idl.dataset.invdel); save(); renderAcc(); return; }
   const isr = e.target.closest('[data-invsort]'); if (isr) { S.sort.inv = isr.dataset.invsort; save(); renderAcc(); return; }
@@ -6661,7 +6658,7 @@ async function openTag(id, why, from) {
     + (d.def ? `<p class="syn">${esc(d.def.texto)}${okUrl(d.def.url) ? ` <span class="cite">(<a href="${esc(d.def.url)}" target="_blank" rel="noopener">${esc(d.def.fuente)}</a>)</span>` : ` <span class="cite">(${esc(d.def.fuente)})</span>`}</p>` : '<p class="note">No encontré una definición abierta.</p>')
     + bibHtml(d)
     + whyIn(d, from)
-    + (d.tipo !== 'autor' ? '<div id="tlist">' + themeList(d, from) + '</div>' : '')
+    + (d.tipo !== 'autor' ? '<div id="tlist">' + themeList(d) + '</div>' : '')
     + ((d.films || []).length && d.tipo === 'autor' ? `<div class="sh2">Películas para empezar</div><div class="dfilms">${d.films.slice(0, 4).map(f => `<div>${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<span></span>'}<small>${esc(f.title)}${f.year ? ' (' + esc(f.year) + ')' : ''}</small></div>`).join('')}</div>` : '')
     + `<button class="cta g" data-tadd="${esc(id)}">+ Agregar a mi scroll</button>`
     + '<div class="sh2">Lecturas para ponerte en contexto</div>'
@@ -6669,44 +6666,36 @@ async function openTag(id, why, from) {
       : '<p class="note">No encontré lecturas abiertas para esto todavía.</p>')
     + '<p class="note">✓ Verificado = texto académico de acceso abierto con enlace directo. Lo demás son artículos, libros o búsquedas: revisá cada fuente. Tocá ☆ para guardar y leer después.</p>';
 }
-// Lista de un tema: se arma con películas del tema (y la que estabas viendo) y queda guardada en Cuenta → Listas
+// Película al azar relacionada con el género, subgénero o tema que estás mirando
 const LNAME = { tema: 'Tema', genero: 'Género', subgenero: 'Subgénero', corriente: 'Corriente', movimiento: 'Corriente', tecnica: 'Técnica', epoca: 'Época' };
 // Por qué la película que estabas viendo entra en esta etiqueta, tema o género
 function whyIn(d, from) {
   if (!from || d.tipo === 'autor' || !from.trama || !from.trama.texto) return '';
   return `<div class="sh2">Trama de «${esc(from.title)}»</div><p class="syn">${esc(from.trama.texto)}${from.trama.fuente ? ` <span class="cite">(${esc(from.trama.fuente)})</span>` : ''}</p><p class="note">Solo el planteo: sin el desenlace.</p>`;
 }
-function themeList(d, from) {
-  const cand = []; const add = f => { if (f && f.id != null && !cand.some(c => c.id === f.id)) cand.push(f); };
-  if (from && from.id != null) add(snap(from));
-  (d.films || []).forEach(add);
-  const ex = S.lists.find(l => l.id === d.id);
-  LP = { id: d.id, nombre: d.nombre, cand, tipo: d.tipo };
-  return `<div class="sh2">${ex ? 'Tu lista' : 'Crear una lista'}${LNAME[d.tipo] ? ' · ' + LNAME[d.tipo].toLowerCase() : ''}</div>`
-    + (cand.length ? `<p class="note">Marcá las películas que querés en tu lista “${esc(d.nombre)}”${ex ? ' (ya tiene ' + ex.films.length + ')' : ''}.</p>` + cand.map((f, i) => `<label class="lc"><input type="checkbox" data-lck="${i}" ${(ex ? ex.films.some(x => x.id === f.id) : i < 5) ? 'checked' : ''}>${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(f.title)}</b><small>${esc(f.year || '')}</small></label>`).join('')
-      + `<button class="cta" data-lmk="1">${ex ? 'Actualizar mi lista' : 'Crear lista'}</button>` : '<p class="note">No encontré películas de este tema para sugerirte ahora.</p>')
-    + `<button class="cta g" data-lrand="${esc(d.id)}" data-lname="${esc(d.nombre)}" data-ltipo="${esc(d.tipo)}">↻ Sumar una película al azar</button>`;
+function themeList(d) {
+  return `<button class="cta g" data-lrand="${esc(d.id)}">↻ Buscar película al azar</button><div id="trand"></div>`;
 }
-// Suma a la lista de un tema una película al azar del mismo tema (que no esté ya en la lista)
-const RR = {};
-async function addRandom(id, nombre, btn, tipo) {
-  if (btn) { btn.disabled = true; btn.textContent = 'Buscando…'; }
-  let l = S.lists.find(x => x.id === id), got = null;
+const RR = {}, RSEEN = {};
+async function randomFilm(id, btn) {
+  const lab = btn.textContent; btn.disabled = true; btn.textContent = 'Buscando…';
+  let got = null;
   try {
     for (let t = 0; t < 3 && !got; t++) {
       const r = (RR[id] = ((RR[id] || Math.floor(Math.random() * 6)) + 1 + Math.floor(Math.random() * 3)) % 12);
       const j = await api('/api/themefilm?id=' + encodeURIComponent(id) + '&r=' + r);
-      const pool = (j.items || []).filter(f => f && f.id != null && !(l && l.films.some(x => x.id === f.id)));
-      if (pool.length) got = pool[Math.floor(Math.random() * pool.length)];
+      const seen = RSEEN[id] || (RSEEN[id] = new Set()), pool = (j.items || []).filter(f => f && f.id != null && !seen.has(f.id));
+      if (pool.length) { got = pool[Math.floor(Math.random() * pool.length)]; seen.add(got.id); }
     }
   } catch (_) {}
-  if (btn) { btn.disabled = false; btn.textContent = btn.dataset.lrand ? '↻ Sumar una película al azar' : '↻ Al azar'; }
-  if (!got) { toast('No encontré otra película de este tema ahora. Probá de nuevo.'); return false; }
-  if (!l) { l = { id, nombre: (LNAME[tipo] || 'Tema') + ': ' + (nombre || tagName(id)), films: [], creada: Date.now() }; S.lists.unshift(l); }
-  l.films.push(snap(got)); S.tgw[id] = (S.tgw[id] || 0) + .5; save(); dotOn = true; updateWl();
-  toast(`Sumé «${got.title}»${got.year ? ' (' + got.year + ')' : ''} a ${l.nombre}`);
-  return true;
+  btn.disabled = false; btn.textContent = lab;
+  const box = $('#trand'); if (!box) return;
+  if (!got) { box.innerHTML = '<p class="note">No encontré otra película ahora. Probá de nuevo.</p>'; return; }
+  S.tgw[id] = (S.tgw[id] || 0) + .5; save();
+  TRF = snap(got);
+  box.innerHTML = `<button class="wlg" data-trgo="1">${got.poster ? `<img src="${esc(got.poster)}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(got.title)}</b><small>${esc(got.year || '')}${(got.directors || [])[0] ? ' · ' + esc(got.directors[0]) : ''}</small></button>`;
 }
+let TRF = null;
 const closeTag = () => { tsh.hidden = true; };
 $('#tclose').onclick = closeTag;
 tsh.addEventListener('click', e => {
@@ -6723,19 +6712,9 @@ tsh.addEventListener('click', e => {
     }
     save(); return;
   }
+  const tg = e.target.closest('[data-trgo]'); if (tg && TRF) { closeTag(); setView('scroll'); goTo(TRF); return; }
   const rd = e.target.closest('[data-lrand]');
-  if (rd) { addRandom(rd.dataset.lrand, rd.dataset.lname, rd, rd.dataset.ltipo).then(ok => { const bx = $('#tlist'); if (ok && bx && TP && TP.id === rd.dataset.lrand) bx.innerHTML = themeList(TP, null); }); return; }
-  const mk = e.target.closest('[data-lmk]');
-  if (mk && LP) {
-    const picked = [...tsh.querySelectorAll('[data-lck]')].filter(c => c.checked).map(c => LP.cand[+c.dataset.lck]);
-    let l = S.lists.find(x => x.id === LP.id);
-    if (!l) { l = { id: LP.id, nombre: (LNAME[LP.tipo] || 'Tema') + ': ' + LP.nombre, films: [], creada: Date.now() }; S.lists.unshift(l); }
-    const before = new Set(l.films.map(f => f.id));
-    l.films = [...l.films.filter(f => !LP.cand.some(c => c.id === f.id)), ...picked];
-    S.tgw[LP.id] = (S.tgw[LP.id] || 0) + 1.5;
-    // una lista es una señal fuerte: los directores y etiquetas de las películas nuevas de la lista suben un poco
-    for (const f of picked.filter(f => !before.has(f.id))) { const d0 = (f.directors || [])[0]; if (d0) S.learn.d[d0] = (S.learn.d[d0] || 0) + .4; const fm = F.get(f.id); for (const t of (fm && fm.tags) || []) if (t.t !== 'epoca') S.tgw[t.id] = (S.tgw[t.id] || 0) + .2; } save(); toast(`Lista guardada: ${l.nombre} (${l.films.length})`); mk.textContent = 'Actualizar mi lista'; dotOn = true; updateWl(); return;
-  }
+  if (rd) { randomFilm(rd.dataset.lrand, rd); return; }
   const ad = e.target.closest('[data-tadd]');
   if (ad) { const id = ad.dataset.tadd; if (id.startsWith('autor:')) S.learn.d[id.slice(6)] = (S.learn.d[id.slice(6)] || 0) + 3; else S.tgw[id] = (S.tgw[id] || 0) + 3; save(); ad.textContent = '✓ Agregado: lo vas a ver más'; ad.disabled = true; }
 });
@@ -6761,14 +6740,6 @@ function renderInv(box) {
   box.innerHTML = bibliotecaHtml() + rutasHtml() + pendHtml() + '<div class="sh2">Mis lecturas guardadas</div>' + `<p class="fine">${S.inv.items.filter(x => !x.leido).length} pendientes · ${S.inv.items.length} guardados</p>` + sb
     + (it.map(x => `<div class="lk inv ${x.leido ? 'rd' : ''}"><a class="txt" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.titulo)}${x.sello ? '<i class="seal">✓ Verificado</i>' : ''}</b><small>${esc(TIPO[x.tipo] || x.tipo)} · ${esc(x.origen.nombre)} · ${esc(new Date(x.guardado).toLocaleDateString('es-AR'))}</small></a><div class="ia"><button class="svb" data-invread="${esc(x.id)}" aria-label="Marcar como leído">${x.leido ? '↺' : '✓'}</button><button class="svb" data-invdel="${esc(x.id)}" aria-label="Borrar">×</button></div></div>`).join('')
       || '<p class="fine">Todavía no guardaste lecturas. Abrí una etiqueta (por ejemplo “Nouvelle Vague”) y tocá ☆ en lo que quieras leer después.</p>');
-}
-const LOPEN = new Set();
-function renderLs(box) {
-  box.innerHTML = '<p class="fine">Tus listas por tema, género o corriente. Tocá una para ver todas sus películas; cerrada, ocupa poco.</p>'
-    + (S.lists.map(l => `<details class="lst" data-id="${esc(l.id)}" ${LOPEN.has(l.id) ? 'open' : ''}><summary><span class="lt"><b>${esc(l.nombre)}</b><small>${l.films.length} ${l.films.length === 1 ? 'película' : 'películas'}</small></span><span class="lp">${l.films.slice(0, 4).map(f => f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<i></i>').join('')}${l.films.length > 4 ? `<em>+${l.films.length - 4}</em>` : ''}</span></summary><div class="lb"><div class="lact"><button class="btn" data-lrandp="${esc(l.id)}" data-lt="${esc(Object.keys(LNAME).find(k => LNAME[k] === l.nombre.split(':')[0]) || 'tema')}">↻ Sumar una al azar</button><button class="btn" data-tag="${esc(l.id)}" data-why="Tu lista.">Agregar más</button><button class="btn g" data-ldel="${esc(l.id)}" aria-label="Borrar la lista">Borrar</button></div>`
-      + (l.films.map(f => `<div class="wli"><button class="wlg" data-go="${esc(f.id)}">${f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(f.title)}</b><small>${esc(f.year || '')}${(f.directors || [])[0] ? ' · ' + esc(f.directors[0]) : ''}</small></button><button class="wlx" data-lrm="${esc(l.id)}|${esc(f.id)}" aria-label="Quitar ${esc(f.title)}">×</button></div>`).join('') || '<p class="fine">Lista vacía.</p>') + '</div></details>').join('')
-      || '<p class="fine">Todavía no tenés listas. Tocá un tema, un género o una corriente en cualquier película y creá una.</p>');
-  box.querySelectorAll('details.lst').forEach(d => d.addEventListener('toggle', () => { if (d.open) LOPEN.add(d.dataset.id); else LOPEN.delete(d.dataset.id); }));
 }
 function renderEx(box) {
   const T = taste(), mine = [...Object.entries(T.t || {}), ...Object.entries(T.th || {})].filter(([id, v]) => v > 0.5 && !id.startsWith('dec:')).sort((a, b) => b[1] - a[1]).slice(0, 8);
