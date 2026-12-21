@@ -3119,7 +3119,7 @@ button,a,input,select{touch-action:manipulation}
     return out.filter(Boolean);
   }
   // Textos académicos: los busca el algoritmo en OpenAlex y deja sólo los de acceso abierto que llevan directo al PDF.
-  async function papers(title, dir, year) {
+  async function papers(title, dir, year, terms) {
     const nt = norm(title); if (nt.length < 3) return { textos: [], citas: [] };
     const url = 'https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + title + '" ' + (dir || '') + ' film', filter: 'open_access.is_oa:true', 'per-page': '25', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' });
     const j = await (await nf(url)).json();
@@ -3136,6 +3136,17 @@ button,a,input,select{touch-action:manipulation}
         rel = (j2.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(ndir) && FW.test((x.title || '') + ' ' + abs));
       } catch (_) {}
     }
+    // Último recurso: estudios sobre su corriente o subgénero (el texto tiene que nombrar esa corriente y hablar de cine)
+    let alt = [];
+    if (!rel.length && terms && terms.length) {
+      for (const tm of terms.slice(0, 2)) {
+        try {
+          const j3 = await (await nf('https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + tm + '" cinema', filter: 'open_access.is_oa:true', 'per-page': '15', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' }))).json();
+          const nk = norm(tm), got = (j3.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(nk) && FW.test((x.title || '') + ' ' + abs));
+          if (got.length) { rel = got; alt = [nk]; break; }
+        } catch (_) {}
+      }
+    }
     rel = rel.sort((a, b) => (b.x.cited_by_count || 0) - (a.x.cited_by_count || 0)).slice(0, 6);
     const who = x => { const a = (x.authorships || []).map(z => z.author && z.author.display_name).filter(Boolean); return a.length > 2 ? a.slice(0, 2).join(', ') + ' et al.' : a.join(', ') || 'Autoría no indicada'; };
     const venue = x => (x.primary_location && x.primary_location.source && x.primary_location.source.display_name) || '';
@@ -3148,7 +3159,7 @@ button,a,input,select{touch-action:manipulation}
     const ANA = /^(?:Este|Esta|Estos|Estas|Esto|Ello|Así|Sin embargo|Por (?:ello|lo tanto|eso|tanto)|Además|También|Pero|Y|Dich[oa]s?|Tal(?:es)?|Ésta|Éste|This|These|Those|However|Thus|Therefore|Moreover|Also|But|It|Its|They|Such|Then|Hence|In addition)(?![A-Za-zÀ-ÿ])/;
     // Frases de "presentación" del propio artículo ("este artículo trata de…") no dicen nada del film
     const META = /\b(?:este|esta|presente|nuestro|nuestra) (?:art[ií]culo|trabajo|estudio|ensayo|texto|cap[ií]tulo|investigaci[oó]n|libro|tesis|an[aá]lisis|propuesta)|\b(?:this|the present|our) (?:paper|article|study|essay|chapter|work|thesis|book|analysis|research)|\bnos proponemos|\bwe (?:propose|aim|argue|analy[sz]e|examine|discuss|present|explore)\b|\bpalabras clave|\bkeywords?\b|\bse (?:propone|pretende|analiza|presenta|examina|discute)\b|\bis (?:analy[sz]ed|examined|discussed)\b/i;
-    const refers = t => { const n = norm(t); return (nt.length >= 3 && n.includes(nt)) || (last.length >= 4 && n.includes(last)); };
+    const refers = t => { const n = norm(t); return (nt.length >= 3 && n.includes(nt)) || (last.length >= 4 && n.includes(last)) || alt.some(k => n.includes(k)); };
     const citas = [];
     for (const { x, abs } of rel) {
       if (citas.length >= 2) break;
@@ -4000,9 +4011,9 @@ button,a,input,select{touch-action:manipulation}
     await resolvePosters([base]).catch(() => {});
     const es = links.find(x => x.lang === 'es');
     const esP = es ? nf('https://es.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(es.title.replace(/ /g, '_'))).then(x => x.json()).catch(() => null) : Promise.resolve(null);
-    const papP = papers(base.title, base.directors[0], base.year).catch(() => ({ textos: [], citas: [] }));
     const wikiT = p.title, esT = es ? es.title : null;
     const tags = tagsFrom(p.categories, base.year);
+    const papP = papers(base.title, base.directors[0], base.year, tags.filter(t => ['movimiento', 'corriente', 'subgenero'].includes(t.t)).map(t => tagArt(t.id)).filter(Boolean)).catch(() => ({ textos: [], citas: [] }));
     const plotP = plotOf(base, es ? es.title : null, p.title).catch(() => null);
     const factsP = wdFacts(p.title).catch(() => []);
     const themeP = (async () => { const t1 = await fullText('en.wikipedia.org', p.title), t2 = es ? await fullText('es.wikipedia.org', es.title) : ''; return themesFrom(t1 + '\n' + t2); })().catch(() => []);
@@ -5872,10 +5883,10 @@ const FDEC = ['1920', '1930', '1940', '1950', '1960', '1970', '1980', '1990', '2
 const FPAIS = ['American', 'British', 'French', 'Italian', 'German', 'Japanese', 'South Korean', 'Chinese', 'Hong Kong', 'Taiwanese', 'Soviet', 'Spanish', 'Mexican', 'Argentine', 'Brazilian', 'Swedish', 'Danish', 'Polish', 'Iranian', 'Czech', 'Hungarian', 'Thai', 'Turkish', 'Greek', 'Canadian', 'Australian'];
 const fpais = () => FPAIS.map(c => [c, NAT[c] || c]);
 const FCIR = [['Wong Kar-wai', 'Melancolía urbana y color', '🌃'], ['Alfred Hitchcock', 'Suspenso y mirada', '🕵️'], ['Akira Kurosawa', 'Épica y humanismo', '⚔️'], ['Ingmar Bergman', 'Crisis, fe y rostros', '♟️'], ['Federico Fellini', 'Circo, sueño y memoria', '🎪'], ['Agnès Varda', 'Cine libre y cotidiano', '🌻'], ['David Lynch', 'Sueños y pesadilla', '🌀'], ['Stanley Kubrick', 'Frialdad y precisión', '👁️'], ['Andrei Tarkovsky', 'Tiempo y espiritualidad', '🌫️'], ['Martin Scorsese', 'Culpa y calle', '🥊'], ['Hayao Miyazaki', 'Fantasía y naturaleza', '🌬️'], ['Pedro Almodóvar', 'Color y melodrama', '💃']];
-const FNAME = { y: 'Época', c: 'Países', ci: 'Círculo' }; // los temas ya no son un filtro de Descubrir
+const FNAME = { y: 'Época', c: 'Países' }; // los temas ya no son un filtro de Descubrir
 // Filtros combinables: S.fil = { th:[], y:[], c:[], ci:[] } (dentro de cada tipo vale cualquiera; entre tipos se piden todos a la vez)
 const fEmpty = () => ({ th: [], y: [], c: [], ci: [] });
-const fNorm = f => { if (!f) return null; if (f.k) { const o = fEmpty(); if (o[f.k]) o[f.k] = (f.v || []).slice(0, f.k === 'ci' ? 1 : 3); f = o; } const o = fEmpty(); for (const k of Object.keys(o)) o[k] = k !== 'th' && Array.isArray(f[k]) ? f[k].slice(0, k === 'ci' ? 1 : 3) : []; return fCount(o) ? o : null; };
+const fNorm = f => { if (!f) return null; if (f.k) { const o = fEmpty(); if (o[f.k]) o[f.k] = (f.v || []).slice(0, f.k === 'ci' ? 1 : 3); f = o; } const o = fEmpty(); for (const k of Object.keys(o)) o[k] = k !== 'th' && k !== 'ci' && Array.isArray(f[k]) ? f[k].slice(0, 3) : []; return fCount(o) ? o : null; };
 // ¿el film cumple TODOS los filtros activos? (año dentro de alguna década elegida y país confirmado; si falta el dato, no pasa)
 const okFil = m => { const f = fNorm(S.fil); if (!f || f.ci.length && !(f.y.length || f.c.length)) return true; const yr = +m.year; if (f.y.length && !(yr && f.y.some(d => yr >= +d && yr < +d + 10))) return false; if (f.c.length && !(m.country && f.c.includes(m.country))) return false; return true; };
 const fCount = f => f ? f.th.length + f.y.length + f.c.length + f.ci.length : 0;
@@ -5912,7 +5923,7 @@ function fltApply(f) { S.fil = fNorm(f); FREL = 0; $('#fsh').hidden = true; save
 $('#fsh').addEventListener('click', e => {
   if (e.target.id === 'fsh') { $('#fsh').hidden = true; return; }
   const t = e.target.closest('button'); if (!t || !FLT) return;
-  if (t.dataset.ftab) { FTAB = t.dataset.ftab; fltDraw(); }
+  if (t.dataset.ftab) { FTAB = t.dataset.ftab === 'ci' ? 'y' : t.dataset.ftab; fltDraw(); }
   else if (t.dataset.fk2) { const k = t.dataset.fk2, v = t.dataset.fv, a = FLT[k], i = a.indexOf(v); if (i >= 0) a.splice(i, 1); else if (k === 'ci') FLT.ci = [v]; else if (a.length < 3) a.push(v); fltDraw(); }
   else if (t.dataset.frm) { const [k, v] = t.dataset.frm.split('|'); FLT[k] = FLT[k].filter(x => x !== v); fltDraw(); }
   else if (t.dataset.fapply) { if (fCount(FLT)) fltApply(FLT); }
@@ -6588,7 +6599,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 19:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 20:10 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
