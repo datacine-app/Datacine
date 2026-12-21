@@ -3123,15 +3123,23 @@ button,a,input,select{touch-action:manipulation}
     const nt = norm(title); if (nt.length < 3) return { textos: [], citas: [] };
     const url = 'https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + title + '" ' + (dir || '') + ' film', filter: 'open_access.is_oa:true', 'per-page': '25', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' });
     const j = await (await nf(url)).json();
-    const last = dir ? norm(sur(dir)) : '';
-    const link = x => { const l = x.best_oa_location && x.best_oa_location.pdf_url; return l && /^https:\/\//.test(l) ? l : null; };
-    const rel = (j.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => {
-      const hay = norm((x.title || '') + ' ' + abs), raw = (x.title || '') + ' ' + abs;
-      return link(x) && hay.includes(nt) && /\b(films?|cinema|cinematic|movie|filmmaker|director|pel[ií]culas?|cine|cinematogr[aá]fic[oa]s?|cineasta)\b/i.test(raw) && (nt.length >= 8 || (last && hay.includes(last)));
-    }).sort((a, b) => (b.x.cited_by_count || 0) - (a.x.cited_by_count || 0)).slice(0, 6);
+    const last = dir ? norm(sur(dir)) : '', ndir = dir ? norm(dir) : '';
+    const pdf = x => { const l = x.best_oa_location && x.best_oa_location.pdf_url; return l && /^https:\/\//.test(l) ? l : null; };
+    const link = x => pdf(x) || ((x.best_oa_location && x.best_oa_location.landing_page_url) || (x.primary_location && x.primary_location.landing_page_url) || '').replace(/^(?!https:\/\/).*$/, '') || null;
+    const FW = /\b(films?|cinema|cinematic|movie|filmmaker|director|pel[ií]culas?|cine|cinematogr[aá]fic[oa]s?|cineasta|cin[eé]ma|filme|cinematografia)\b/i;
+    const byTitle = ({ x, abs }) => { const hay = norm((x.title || '') + ' ' + abs), raw = (x.title || '') + ' ' + abs; return link(x) && hay.includes(nt) && FW.test(raw) && (nt.length >= 8 || (last && hay.includes(last))); };
+    let rel = (j.results || []).map(x => ({ x, abs: absText(x) })).filter(byTitle);
+    // Si no hay nada sobre el film en sí, se buscan estudios sobre su director (el nombre completo tiene que figurar en el texto)
+    if (!rel.length && dir && dir.trim().split(/\s+/).length >= 2) {
+      try {
+        const j2 = await (await nf('https://api.openalex.org/works?' + new URLSearchParams({ search: '"' + dir + '" film', filter: 'open_access.is_oa:true', 'per-page': '25', select: 'id,title,publication_year,authorships,primary_location,best_oa_location,cited_by_count,abstract_inverted_index,language' }))).json();
+        rel = (j2.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(ndir) && FW.test((x.title || '') + ' ' + abs));
+      } catch (_) {}
+    }
+    rel = rel.sort((a, b) => (b.x.cited_by_count || 0) - (a.x.cited_by_count || 0)).slice(0, 6);
     const who = x => { const a = (x.authorships || []).map(z => z.author && z.author.display_name).filter(Boolean); return a.length > 2 ? a.slice(0, 2).join(', ') + ' et al.' : a.join(', ') || 'Autoría no indicada'; };
     const venue = x => (x.primary_location && x.primary_location.source && x.primary_location.source.display_name) || '';
-    const textos = rel.map(({ x }) => ({ titulo: x.title, detalle: [who(x), venue(x), x.publication_year, 'PDF'].filter(Boolean).join(' · '), url: link(x) }));
+    const textos = rel.filter(({ x }) => pdf(x)).map(({ x }) => ({ titulo: x.title, detalle: [who(x), venue(x), x.publication_year, 'PDF'].filter(Boolean).join(' · '), url: pdf(x) }));
     // El idioma se decide por el texto, no por la etiqueta de la base (hay artículos "es" con resumen en inglés)
     const EN2 = /\b(the|of|and|in|is|are|was|were|this|that|with|which|as|for|by|an|its|it|from|at|has|have|be|been|we|their|between|these|can|not)\b/gi, ES2 = /\b(el|la|los|las|de|del|y|en|que|con|para|por|un|una|se|es|su|sus|al|como|más|entre|este|esta|lo|son|fue)\b/gi;
     const isEsTxt = t => langOf(t) === 'es';
@@ -3144,7 +3152,7 @@ button,a,input,select{touch-action:manipulation}
     const citas = [];
     for (const { x, abs } of rel) {
       if (citas.length >= 2) break;
-      const sent = abs.split(/(?<=[.!?])\s+/).find(t => { const n = t.trim().split(/\s+/).length; return n >= 6 && n <= 14 && refers(t) && !META.test(t) && !ANA.test(t.trim()); });
+      const sent = abs.split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+/).find(t => { const n = t.trim().split(/\s+/).length; return n >= 6 && n <= 14 && refers(t) && !META.test(t) && !ANA.test(t.trim()); });
       if (!sent) continue;
       const raw = sent.trim().replace(/[.!?]+$/, '');
       const es = (await toEs([raw]))[0];
@@ -3502,7 +3510,7 @@ button,a,input,select{touch-action:manipulation}
     return { texto: ss.join(' '), fuente: 'Wikipedia' + (en ? ' (en), traducido automáticamente' : '') + ', «' + sec.h + '»' };
   }
   // ---------- reseña analítica, director y textos sobre el director / el género ----------
-  const sents = t => String(t || '').replace(/^=+.*=+\s*$/gm, ' ').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡"«])/).map(s => s.trim());
+  const sents = t => String(t || '').replace(/^=+.*=+\s*$/gm, ' ').replace(/\[\d+\]/g, '').replace(/\s+/g, ' ').split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡"«])/).map(s => s.trim());
   const nw = s => s.split(/\s+/).length;
   const OKSEC = /tema|an[aá]lisis|estilo|interpretaci|recepci|cr[ií]tic|legado|influencia|an[aá]lisis|producci|rodaje|fotograf|m[uú]sica|banda sonora|dise[ñn]o|themes?|analysis|style|interpretation|reception|critical|legacy|influence|production|filming|cinematography|music|design|aesthetic|reputation|release and reception/i;
   const NOSEC = /argumento|sinopsis|trama|reparto|elenco|plot|synopsis|cast|premios|awards|accolades|taquilla|box office|home media|referencias|references|enlaces|links|see also|v[eé]ase|notas|notes|bibliograf|secuela|sequel|remake|merchandising|soundtrack album|track listing|release$|distribution|marketing|marketing and/i;
@@ -3651,7 +3659,7 @@ button,a,input,select{touch-action:manipulation}
     const META2 = /\b(?:este|esta|presente|nuestro|nuestra) (?:art[ií]culo|trabajo|estudio|ensayo|texto|cap[ií]tulo|investigaci[oó]n|libro|tesis|an[aá]lisis|propuesta)|\b(?:this|the present|our) (?:paper|article|study|essay|chapter|work|thesis|book|analysis|research)|\bnos proponemos|\bwe (?:propose|aim|argue|analy[sz]e|examine|discuss|present|explore)\b|\bpalabras clave|\bkeywords?\b|\bse (?:propone|pretende|analiza|presenta|examina|discute)\b/i;
     const aludeFilm = c => { const n = norm(c.t); if (nmz.some(k => n.includes(k)) || (dl.length >= 4 && n.includes(dl))) return true; return c.tipo === 'enciclopedia' && /\b(the film|this film|the movie|la pel[ií]cula|el film|la cinta|the picture)\b/i.test(c.t); };
     // En los académicos se recorta el pasaje: sin frases de presentación, empezando y terminando en frases que aludan al film o al director
-    for (const c of cands) if (c.tipo === 'acad') { const ss = c.t.split(/(?<=[.!?])\s+/).filter(z => !META2.test(z)), ref = ss.map(z => aludeFilm({ t: z, tipo: 'acad' })), a = ref.indexOf(true), b = ref.lastIndexOf(true); c.t = a < 0 ? '' : ss.slice(a, b + 1).join(' '); if (a >= 0 && nw(c.t) < 9) c.t = ''; c.d = densidad(c.t || ' '); }
+    for (const c of cands) if (c.tipo === 'acad') { const ss = c.t.split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+/).filter(z => !META2.test(z)), ref = ss.map(z => aludeFilm({ t: z, tipo: 'acad' })), a = ref.indexOf(true), b = ref.lastIndexOf(true); c.t = a < 0 ? '' : ss.slice(a, b + 1).join(' '); if (a >= 0 && nw(c.t) < 9) c.t = ''; c.d = densidad(c.t || ' '); }
     const good = cands.filter(c => c.t && !META2.test(c.t) && (c.tipo === 'director' || aludeFilm(c))).filter(c => c.d.ok || (c.tipo === 'director' && c.d.fn === 'El director dice')).sort((a, b) => (b.d.v + (b.tipo === 'acad' ? .8 : 0)) - (a.d.v + (a.tipo === 'acad' ? .8 : 0)));
     const out = [], used = new Set(), tried = { n: 0 };
     const take = async c => {
@@ -4090,7 +4098,7 @@ button,a,input,select{touch-action:manipulation}
       const h = line.match(/^=+\s*(.+?)\s*=+$/);
       if (h) { cur = h[1]; continue; }
       if (!SECT.test(cur)) continue;
-      for (const s of line.split(/(?<=[.!?])\s+(?=[A-Z])/)) {
+      for (const s of line.split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+(?=[A-Z])/)) {
         const t = s.trim();
         if (t.length >= 90 && t.length <= 260 && /\d|\b(shot|filmed|cast|wrote|written|budget|improvis|inspired|rejected|originally|studio)\b/i.test(t) && !/\[|\bcitation\b/.test(t)) out.push(t);
       }
@@ -4933,7 +4941,7 @@ function ovHtml(m) {
     || (m.reading ? (m.citasRel === false ? '<p class="note">Las citas se muestran solo en films con bibliografía abierta suficiente. Para este todavía no hay material fiable: mirá las lecturas de abajo.</p>' : '<p class="note">No encontré citas con contenido suficiente sobre este film. Antes que mostrar frases vacías, no muestro ninguna: mirá las lecturas de abajo.</p>') : '');
   const srcs = ['Wikipedia', ...((m.ficha || []).length ? ['Wikidata'] : []), ...((m.estudios || []).length || ((m.reading && m.reading.textos) || []).length ? ['OpenAlex y bases académicas abiertas'] : []), ...(qs.some(c => c.tipo === 'director') ? ['Wikiquote'] : []), ...(m.archive ? ['Internet Archive'] : [])];
   const H = t => `<div class="sh">${t}</div>`, sec = (t, h) => h ? H(t) + h : '';
-  const dirTxt = m.director && m.director.texto ? (() => { const ss = String(m.director.texto).split(/(?<=[.!?])\s+/), keep = ss.filter(x => !/(interpret[óo]|personific[óo]|actu[óo]|apareci[óo]|encarn[óo]|\bcameo\b|\bpapel de\b)/i.test(x) && !/^[^.]{0,90}\bfue (un|una) (director|cineasta|guionista|productor)[^.]*\.$/i.test(x.trim())); return (keep.length ? keep : []).join(' '); })() : '';
+  const dirTxt = m.director && m.director.texto ? (() => { const ss = String(m.director.texto).split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+/), keep = ss.filter(x => !/(interpret[óo]|personific[óo]|actu[óo]|apareci[óo]|encarn[óo]|\bcameo\b|\bpapel de\b)/i.test(x) && !/^[^.]{0,90}\bfue (un|una) (director|cineasta|guionista|productor)[^.]*\.$/i.test(x.trim())); return (keep.length ? keep : []).join(' '); })() : '';
   const ctxBody = [
     // (guía de lectura eliminada)
     sec('Cómo está hecha', P(rv('distinta'), m.wiki)),
@@ -5657,7 +5665,7 @@ for (const k of ['tema', 'trel', 'tfam', 'tlook']) delete ITLW[k]; // sin pregun
 for (const k of ['f4', 'd2', 'd4', 'clap']) delete ITLW[k]; // fuera las preguntas de gusto ("¿cuál te dan más ganas de ver?") y el respiro: quedan solo trivias y conocimiento
 
 /* Más formatos de trivia */
-const firstSent = (t, max) => { const s = String(t || '').replace(/\s*\([^)]*\)/g, '').trim().split(/(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/)[0] || ''; return s.length > max ? s.slice(0, max).replace(/[\s,;:]+\S*$/, '') + '…' : s; };
+const firstSent = (t, max) => { const s = String(t || '').replace(/\s*\([^)]*\)/g, '').trim().split(/(?<!\b[A-Z]\.)(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡])/)[0] || ''; return s.length > max ? s.slice(0, max).replace(/[\s,;:]+\S*$/, '') + '…' : s; };
 const lastW = t => { const w = String(t).replace(/[«»"“”]/g, '').trim().split(/\s+/); return w.length >= 2 ? w[w.length - 1].replace(/[.,:;!?]+$/, '') : null; };
 Object.assign(ITL, {
   sinop(P) { // descripción sin el título: adiviná la película
@@ -6580,7 +6588,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 19:10 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 19:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -6645,7 +6653,7 @@ function citaCtx(c, m) {
 }
 function citaMirar(c) {
   const cs = [...String(c.por || '').matchAll(/«([^»]+)»/g)].map(x => x[1]), seen = new Set(), defs = [];
-  for (const k of cs) { const o = typeof GLOS !== 'undefined' && GLOS.alias && GLOS.alias.get(k.toLowerCase()); if (o && !seen.has(o.id) && o.d) { seen.add(o.id); defs.push(`<b>${esc(o.n)}</b>: ${esc(String(o.d).split(/(?<=[.!?])\s/)[0])}`); } }
+  for (const k of cs) { const o = typeof GLOS !== 'undefined' && GLOS.alias && GLOS.alias.get(k.toLowerCase()); if (o && !seen.has(o.id) && o.d) { seen.add(o.id); defs.push(`<b>${esc(o.n)}</b>: ${esc(String(o.d).split(/(?<!\b[A-Z]\.)(?<=[.!?])\s/)[0])}`); } }
   const intro = c.por ? esc(c.por) : '';
   return (intro || defs.length) ? `<p class="por"><em>Qué mirar:</em> ${intro}${defs.length ? ' ' + defs.slice(0, 2).join(' ') : ''}</p>` : '';
 }
@@ -6687,7 +6695,7 @@ function studyKit(m) {
   const pool = bibPool(m), used = new Set(), F = bFu(), B = bibCitas();
   const why = r => { const o = ['film', 'dir', 'tag', 'cty', 'tec', 'era', 'tem'].find(k => r.p[k]); return o ? WHYL[o] : 'para pensar el cine'; };
   const take = (flt, n, rank) => {
-    const c = pool.filter(r => (r.p.film || r.p.dir || r.p.era) && r.s >= 4 && flt(r) && !used.has(r.x.id)).sort((a, b) => (rank ? rank(b) - rank(a) : b.s - a.s) || hsh(m.id + a.x.id) - hsh(m.id + b.x.id)), out = [], src = new Set();
+    const c = pool.filter(r => (r.p.film || r.p.dir) && r.s >= 4 && flt(r) && !used.has(r.x.id)).sort((a, b) => (rank ? rank(b) - rank(a) : b.s - a.s) || hsh(m.id + a.x.id) - hsh(m.id + b.x.id)), out = [], src = new Set();
     for (const r of c) { if (out.length >= n) break; if (src.has(r.x.fuente) && c.some(z => !src.has(z.x.fuente) && !out.includes(z) && !used.has(z.x.id))) continue; src.add(r.x.fuente); out.push(r); used.add(r.x.id); }
     return out;
   };
@@ -6703,7 +6711,7 @@ function conceptoHtml(m) { // un concepto del glosario ligado a la película, pa
   const txt = [(m.tags || []).map(t => t.n).join('. '), m.trama && m.trama.texto, (m.review || []).map(x => x.texto).join(' '), m.director && m.director.texto].filter(Boolean).join('. '), got = [], seen = new Set();
   for (const mt of txt.matchAll(GLOS.rx)) { const o = GLOS.alias.get(mt[0].toLowerCase()); if (o && !seen.has(o.id) && o.c !== 'Historia') { seen.add(o.id); got.push(o); } }
   const g = got.sort((a, b) => hsh(m.id + a.id) - hsh(m.id + b.id))[0]; if (!g) return '';
-  const first = String(g.d).split(/(?<=[.!?])\s/)[0];
+  const first = String(g.d).split(/(?<!\b[A-Z]\.)(?<=[.!?])\s/)[0];
   return `<div class="sh2">Un concepto para llevarte</div><button class="cbox" data-gt="${esc(g.id)}"><span class="fn">${esc(g.c)}</span><b>${esc(g.n)}</b><span>${esc(first)}</span><em>Tocá para ver autores y libros</em></button>`;
 }
 function lecturasHtml(sr) { // libros de la biblioteca que sostienen estos fragmentos, y lecturas que ellos recomiendan
