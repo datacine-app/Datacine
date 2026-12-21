@@ -3098,30 +3098,44 @@ button,a,input,select{touch-action:manipulation}
     const link = x => { const l = x.best_oa_location && x.best_oa_location.pdf_url; return l && /^https:\/\//.test(l) ? l : null; };
     const rel = (j.results || []).map(x => ({ x, abs: absText(x) })).filter(({ x, abs }) => {
       const hay = norm((x.title || '') + ' ' + abs), raw = (x.title || '') + ' ' + abs;
-      return link(x) && hay.includes(nt) && /\b(films?|cinema|cinematic|movie|filmmaker|director)\b/i.test(raw) && (nt.length >= 8 || (last && hay.includes(last)));
+      return link(x) && hay.includes(nt) && /\b(films?|cinema|cinematic|movie|filmmaker|director|pel[ií]culas?|cine|cinematogr[aá]fic[oa]s?|cineasta)\b/i.test(raw) && (nt.length >= 8 || (last && hay.includes(last)));
     }).sort((a, b) => (b.x.cited_by_count || 0) - (a.x.cited_by_count || 0)).slice(0, 6);
     const who = x => { const a = (x.authorships || []).map(z => z.author && z.author.display_name).filter(Boolean); return a.length > 2 ? a.slice(0, 2).join(', ') + ' et al.' : a.join(', ') || 'Autoría no indicada'; };
     const venue = x => (x.primary_location && x.primary_location.source && x.primary_location.source.display_name) || '';
     const textos = rel.map(({ x }) => ({ titulo: x.title, detalle: [who(x), venue(x), x.publication_year, 'PDF'].filter(Boolean).join(' · '), url: link(x) }));
+    // El idioma se decide por el texto, no por la etiqueta de la base (hay artículos "es" con resumen en inglés)
+    const EN2 = /\b(the|of|and|in|is|are|was|were|this|that|with|which|as|for|by|an|its|it|from|at|has|have|be|been|we|their|between|these|can|not)\b/gi, ES2 = /\b(el|la|los|las|de|del|y|en|que|con|para|por|un|una|se|es|su|sus|al|como|más|entre|este|esta|lo|son|fue)\b/gi;
+    const isEsTxt = t => { const e = (String(t).match(EN2) || []).length, o = (String(t).match(ES2) || []).length; return o > e * 1.2 || (e === 0 && o > 0); };
+    const toEs = async arr => { const o = []; for (const t of arr) { let v = isEsTxt(t) ? t : (t.length > 480 ? null : await tr(t, x_lang_of(t))); if (!v || !isEsTxt(v)) return []; o.push(v); } return o; };
+    const x_lang_of = () => 'en';
+    const ANA = /^(?:Este|Esta|Estos|Estas|Esto|Ello|Así|Sin embargo|Por (?:ello|lo tanto|eso|tanto)|Además|También|Pero|Y|Dich[oa]s?|Tal(?:es)?|Ésta|Éste|This|These|Those|However|Thus|Therefore|Moreover|Also|But|It|Its|They|Such|Then|Hence|In addition)(?![A-Za-zÀ-ÿ])/;
+    const FRAME = /^(?:Este|Esta) (?:trabajo|art[ií]culo|estudio|texto|ensayo|investigaci[oó]n|libro|tesis)|^This (?:paper|article|study|essay|chapter|book|thesis|work)/;
     const citas = [];
     for (const { x, abs } of rel) {
       if (citas.length >= 2) break;
-      const sent = abs.split(/(?<=[.!?])\s+/).find(t => { const n = t.trim().split(/\s+/).length; return n >= 6 && n <= 14 && norm(t).includes(nt); });
+      const sent = abs.split(/(?<=[.!?])\s+/).find(t => { const n = t.trim().split(/\s+/).length; return n >= 6 && n <= 14 && norm(t).includes(nt) && !ANA.test(t.trim()); });
       if (!sent) continue;
       const raw = sent.trim().replace(/[.!?]+$/, '');
-      const es = x.language === 'es' ? raw : await tr(raw);
-      if (es) citas.push({ texto: es, autor: who(x), fuente: (x.title || '').slice(0, 90), url: link(x), auto: true, trad: x.language !== 'es' });
+      const es = (await toEs([raw]))[0];
+      if (es) citas.push({ texto: es, autor: who(x), fuente: (x.title || '').slice(0, 90), url: link(x), auto: true, trad: !isEsTxt(raw) });
     }
-    // Lo que dicen los estudios: 1–2 resúmenes académicos, condensados y en español, con autoría, título y enlace
+    // Lo que dicen los estudios: un fragmento seguido (1–2 frases contiguas) que nombre la película y se entienda solo, en español, con autoría, título y enlace
     const estudios = [];
     for (const { x, abs } of rel) {
       if (estudios.length >= 2) break;
       if (abs.length < 200) continue;
-      let ss = pick(abs, 2, 9, 42); if (!ss.length) ss = sents(abs).filter(s => nw(s) >= 9 && nw(s) <= 42 && !PLOT.test(s)).slice(0, 2);
-      if (!ss.length) continue;
-      const es = x.language === 'es' ? ss : await trJoin(ss);
-      if (!es.length) continue;
-      estudios.push({ texto: es.join(' '), autor: who(x), titulo: (x.title || '').slice(0, 110), anio: x.publication_year, url: link(x), trad: x.language !== 'es' });
+      const S = sents(abs), ok = (s, i) => s && nw(s) >= 9 && nw(s) <= 45 && !BAD.test(s) && !PLOT.test(s) && /[.!?"»]$/.test(s);
+      let best = null;
+      S.forEach((s, i) => {
+        if (!ok(s, i) || (ANA.test(s) && !FRAME.test(s)) || !norm(s).includes(nt)) return;
+        const nx = S[i + 1], two = ok(nx, i + 1) && nw(s) + nw(nx) <= 60 && (nx.match(KEY) || []).length > 0, v = (s.match(KEY) || []).length * 2 + (two ? (nx.match(KEY) || []).length : 0);
+        if (!best || v > best.v) best = { v, ss: two ? [s, nx] : [s] };
+      });
+      if (!best) continue;
+      const es = await toEs(best.ss); if (!es.length) continue;
+      const orig = best.ss.some(t => !isEsTxt(t));
+      const tit = await titEs((x.title || '').slice(0, 140), isEsTxt(x.title || '') ? 'es' : 'en'); if (!tit) continue;
+      estudios.push({ texto: es.join(' '), autor: who(x), titulo: tit.slice(0, 110), anio: x.publication_year, url: link(x), trad: orig });
     }
     const absr = rel.slice(0, 4).map(({ x, abs }) => ({ abs, autor: who(x), titulo: (x.title || '').slice(0, 90), url: link(x), anio: x.publication_year, lang: x.language }));
     return { textos, citas, estudios, absr };
@@ -4245,7 +4259,7 @@ button,a,input,select{touch-action:manipulation}
       return bad(404, 'no encontrado');
     } catch (e) { try { console.error('[api]', u, e && e.message); } catch (_) {} return bad(502, 'Wikipedia no respondió'); }
   };
-  window.__wiki = { SEEDS, GEN, clean, summary, qn: () => QN, densidad, glos, pasajes, looksEs, titEs, esItems, criticasDe, explicarTemas };
+  window.__wiki = { SEEDS, GEN, clean, summary, qn: () => QN, densidad, glos, pasajes, looksEs, titEs, esItems, criticasDe, explicarTemas, papers };
 })();
 </script>
 <script>/* Glosario de la app: definiciones de redacción propia (no copiadas de ninguna fuente).
@@ -4857,7 +4871,7 @@ function ovHtml(m) {
     sec('Cómo está hecha', P(rv('distinta'), m.wiki)),
     sec('Con quién dialoga', P(rv('dialogo'), m.wiki)),
     sec('El director en su obra', m.director && m.director.texto ? `<p class="syn">${esc(m.director.texto)}${cite(m.director.fuente, m.director.nombre ? 'https://es.wikipedia.org/wiki/' + encodeURIComponent(m.director.nombre.replace(/ /g, '_')) : '')}</p>` : ''),
-    sec('Lo que dicen los estudios', est),
+    sec('Lo que dicen los estudios', est ? '<p class="note">Fragmentos de estudios académicos de acceso abierto que analizan esta película. Van en español, con autoría y enlace al texto completo.</p>' + est : ''),
     sec('Debates y recepción', P(rv('recepcion'), m.wiki)),
     m.reading && m.reading.nota ? sec('Nota editorial', `<p class="syn">${esc(m.reading.nota)}</p>`) : ''
   ].filter(Boolean).join('');
@@ -6482,7 +6496,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 19/12 22:05 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 20/12 21:45 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
