@@ -3060,9 +3060,26 @@ button,a,input,select{touch-action:manipulation}
   const absText = w => { const ix = w.abstract_inverted_index; if (!ix) return ''; const a = []; for (const [k, ps] of Object.entries(ix)) for (const q of ps) a[q] = k; return a.join(' '); };
   // Textos académicos: los busca el algoritmo en OpenAlex (base abierta, sin clave) y sólo deja los que hablan del film.
   // Traducción al español de las citas (MyMemory: gratuita, sin clave). Si falla, la cita no se muestra en otro idioma.
+  // Detector de idioma por palabras funcionales (es/en/fr/pt/it/de): para traducir TODO al español y no dejar nada en otro idioma
+  const LW = {
+    es: 'el los las del que con por una se es su sus al como más lo son fue pero también sobre entre esta este cuando donde sin hacia desde',
+    en: 'the of and in is are was were this that with which as for by an its it from at has have be been we their between these can not or on to',
+    fr: 'le les des du une et est sont dans qui pour par sur avec ce cette ses son sa aux au ne pas plus comme entre où ainsi lui leur être été',
+    pt: 'os as dos das uma não são foi ao às pelo pela pelos seu sua suas ele ela está mais também onde com para em um',
+    it: 'il gli della dei delle è sono che con per nel nella più tra come anche ma non sua suo loro essere stato',
+    de: 'der die das und ist sind von mit für auf den dem ein eine nicht auch zu im zum zur als wie bei nach über'
+  };
+  const LWS = Object.fromEntries(Object.entries(LW).map(([k, v]) => [k, new Set(v.split(' '))]));
+  const langOf = t => {
+    const ws = String(t).toLowerCase().match(/[a-zà-ÿ']+/g) || [], sc = { es: 0, en: 0, fr: 0, pt: 0, it: 0, de: 0 };
+    for (const w of ws) { for (const k in LWS) if (LWS[k].has(w)) sc[k]++; const a = w.split("'").pop(); if (a !== w) for (const k in LWS) if (LWS[k].has(a)) sc[k]++; }
+    let best = 'es', bv = 0; for (const k in sc) if (sc[k] > bv || (sc[k] === bv && k === 'es' && bv > 0)) { best = k; bv = sc[k]; }
+    return bv >= 1 && (bv > sc.es || best === 'es') ? best : 'es';
+  };
   const TRC = new Map();
   const LGS = l => ['fr', 'pt', 'it', 'de'].includes(l) ? l : 'en';
   async function tr(text, from) {
+    { const d = langOf(text); if (d !== 'es') from = d; }
     from = LGS(from);
     const k = 'cine:tr:' + (from === 'en' ? '' : from + ':') + text; if (TRC.has(k)) return TRC.get(k);
     let v = null; try { v = localStorage.getItem(k); } catch (_) {}
@@ -3077,18 +3094,20 @@ button,a,input,select{touch-action:manipulation}
         if (j && typeof j.translation === 'string' && j.translation.length > 1) { v = j.translation; try { localStorage.setItem(k, v); } catch (_) {} }
       } catch (_) {} }
     }
+    if (v && langOf(v) !== 'es') v = null;
     TRC.set(k, v); return v;
   }
   // Títulos de textos: siempre en español. Si ya lo están se dejan; si no, se traducen (con caché); si no se puede, se descartan.
   const ENW = /\b(the|of|and|in|on|for|with|to|from|by|an|is|are|its|his|her|between|through|about|toward|towards|after|before|film|films|cinema|movie|movies|study|studies|analysis|history|theory|director|politics|reading|aesthetics|narrative|cinematic|screen|new|world|time|life|love|war|dream|review|reviews|essay|interview|notes|portrait|criticism|critic|critics|masterpiece|classic|great|best|years|man|woman|house|night|day)\b|\w's\b/gi;
   const ESW = /\b(el|la|los|las|de|del|y|en|con|para|por|un|una|sobre|cine|película|películas|análisis|historia|entre|hacia|como|su|sus|al)\b/gi;
-  const looksEs = t => { const e = (String(t).match(ENW) || []).length, o = (String(t).match(ESW) || []).length; return e === 0 || o > e; };
+  const looksEs0 = t => { const e = (String(t).match(ENW) || []).length, o = (String(t).match(ESW) || []).length; return e === 0 || o > e; };
+  const looksEs = t => langOf(t) === 'es';
   const TIT = new Map();
   async function titEs(t, lang) {
     t = String(t || '').replace(/\s+/g, ' ').trim(); if (!t) return null;
-    if (lang === 'es' || looksEs(t)) return t;
+    if (looksEs(t)) return t;
     if (TIT.has(t)) return TIT.get(t);
-    const job = (async () => { const v = await tr(t.slice(0, 260), lang); return v ? glos(v).replace(/^["“«]|["”»]$/g, '') : null; })().catch(() => null);
+    const job = (async () => { const v = await tr(t.slice(0, 260), langOf(t)); return v ? glos(v).replace(/^["“«]|["”»]$/g, '') : null; })().catch(() => null);
     TIT.set(t, job); return job;
   }
   // Pasa por el traductor los títulos de una lista de textos; conserva el título original en el detalle y descarta lo que no se pudo poner en español
@@ -3115,8 +3134,8 @@ button,a,input,select{touch-action:manipulation}
     const textos = rel.map(({ x }) => ({ titulo: x.title, detalle: [who(x), venue(x), x.publication_year, 'PDF'].filter(Boolean).join(' · '), url: link(x) }));
     // El idioma se decide por el texto, no por la etiqueta de la base (hay artículos "es" con resumen en inglés)
     const EN2 = /\b(the|of|and|in|is|are|was|were|this|that|with|which|as|for|by|an|its|it|from|at|has|have|be|been|we|their|between|these|can|not)\b/gi, ES2 = /\b(el|la|los|las|de|del|y|en|que|con|para|por|un|una|se|es|su|sus|al|como|más|entre|este|esta|lo|son|fue)\b/gi;
-    const isEsTxt = t => { const e = (String(t).match(EN2) || []).length, o = (String(t).match(ES2) || []).length; return o >= e || e <= 1; };
-    const toEs = async arr => { const o = []; for (const t of arr) { let v = isEsTxt(t) ? t : (t.length > 480 ? null : await tr(t, x_lang_of(t))); if (!v || !isEsTxt(v)) return []; o.push(v); } return o; };
+    const isEsTxt = t => langOf(t) === 'es';
+    const toEs = async arr => { const o = []; for (const t of arr) { let v = isEsTxt(t) ? t : (t.length > 480 ? null : await tr(t, langOf(t))); if (!v || !isEsTxt(v)) return []; o.push(v); } return o; };
     const x_lang_of = () => 'en';
     const ANA = /^(?:Este|Esta|Estos|Estas|Esto|Ello|Así|Sin embargo|Por (?:ello|lo tanto|eso|tanto)|Además|También|Pero|Y|Dich[oa]s?|Tal(?:es)?|Ésta|Éste|This|These|Those|However|Thus|Therefore|Moreover|Also|But|It|Its|They|Such|Then|Hence|In addition)(?![A-Za-zÀ-ÿ])/;
     // Frases de "presentación" del propio artículo ("este artículo trata de…") no dicen nada del film
@@ -3325,8 +3344,8 @@ button,a,input,select{touch-action:manipulation}
     const out = [];
     for (const c of order) {
       if (out.length >= 4) break;
-      let es = c.t; if (c.lang !== 'es') { if (c.t.length > 480) continue; es = await tr(c.t, c.lang); if (!es) continue; es = glos(es); }
-      out.push({ texto: es, fn: c.d.fn === 'Forma' ? 'Estética' : c.d.fn, autor: c.autor, fuente: c.fuente, url: c.url, tipo: c.tipo, tipoN: TIPOS[c.tipo], trad: c.lang !== 'es', lang: c.lang });
+      let es = c.t; if (langOf(c.t) !== 'es') { if (c.t.length > 480) continue; es = await tr(c.t, c.lang); if (!es) continue; es = glos(es); }
+      out.push({ texto: es, fn: c.d.fn === 'Forma' ? 'Estética' : c.d.fn, autor: c.autor, fuente: c.fuente, url: c.url, tipo: c.tipo, tipoN: TIPOS[c.tipo], trad: langOf(c.t) !== 'es', lang: c.lang });
     }
     return out;
   }
@@ -3637,10 +3656,10 @@ button,a,input,select{touch-action:manipulation}
     const out = [], used = new Set(), tried = { n: 0 };
     const take = async c => {
       if (tried.n >= 7 || out.some(o => jacc(o.original, c.t) > .5)) return false; tried.n++;
-      let es = c.t; if (c.lang !== 'es') { if (c.t.length > 480) return false; es = await tr(c.t, c.lang); if (!es) return false; es = glos(es); }
+      let es = c.t; if (langOf(c.t) !== 'es') { if (c.t.length > 480) return false; es = await tr(c.t, c.lang); if (!es) return false; es = glos(es); }
       const d2 = densidad(es), conc = (d2.concepts.length ? d2.concepts : c.d.concepts).slice(0, 2);
       const por = { Forma: 'Lectura formal: se detiene en', Contexto: 'Lectura histórica: ubica el film frente a', 'Interpretación': 'Lectura interpretativa que gira en torno a', 'Recepción': 'Cómo se lo recibió y releyó, con eje en', 'Genealogía': 'Genealogía: lo vincula por', 'El director dice': 'Palabra del autor sobre' }[c.d.fn];
-      out.push({ texto: es, original: c.t, fn: c.d.fn, autor: c.autor, fuente: c.fuente, url: c.url, tipo: c.tipo, tipoN: TIPOS[c.tipo], trad: c.lang !== 'es', lang: c.lang, puntaje: c.d.v, por: conc.length ? por + ' «' + conc.join('» y «') + '».' : null, amp: ampliar({ fn: c.d.fn, t: c.t, concepts: conc }, { title: base.title, year: base.year, country: null }), auto: true });
+      out.push({ texto: es, original: c.t, fn: c.d.fn, autor: c.autor, fuente: c.fuente, url: c.url, tipo: c.tipo, tipoN: TIPOS[c.tipo], trad: langOf(c.t) !== 'es', lang: c.lang, puntaje: c.d.v, por: conc.length ? por + ' «' + conc.join('» y «') + '».' : null, amp: ampliar({ fn: c.d.fn, t: c.t, concepts: conc }, { title: base.title, year: base.year, country: null }), auto: true });
       used.add(c.d.fn); return true;
     };
     // primera pasada: una por función distinta; segunda: completa hasta 3
@@ -4048,7 +4067,8 @@ button,a,input,select{touch-action:manipulation}
       const libres = ABSX.map(x => ({ titulo: x.titulo, lang: x.lang, detalle: [x.autor, x.anio, 'Acceso libre · ' + x.fuente].filter(Boolean).join(' · '), url: x.url, sello: false }));
       reading.textos = await esItems([...reading.textos.map(x => ({ ...x, sello: true })), ...libres]);
       for (const c of reading.citas) if (c.tipo === 'acad' || c.tipo === 'ensayo') { const bare = String(c.fuente || '').replace(/ \(\d{4}\)$/, ''), yr = (String(c.fuente || '').match(/ \(\d{4}\)$/) || [''])[0]; const t = await titEs(bare, c.lang); if (t) c.fuente = t + yr; }
-      for (const e of (pap.estudios || [])) { const t = await titEs(e.titulo, e.trad ? 'en' : 'es'); if (t) e.titulo = t; }
+      for (const e of (pap.estudios || [])) { const t = await titEs(e.titulo, 'en'); if (t) e.titulo = t; else e.drop = true; }
+      pap.estudios = (pap.estudios || []).filter(e => !e.drop);
       return { review: rev, archive, citasRel: RELV, criticas, estudios: pap.estudios || [], reading };
     })();
     slow.catch(() => {}); XTRA.set(id, slow);
@@ -6560,7 +6580,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 18:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 19:10 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
