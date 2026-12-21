@@ -4889,8 +4889,8 @@ function ovHtml(m) {
   const T = m.trama ? `<p class="syn">${esc(m.trama.texto)}${cite(m.trama.fuente, m.wiki)}</p><p class="note">Solo el planteo: sin el desenlace.</p>` : '';
   const ficha = (m.ficha || []).length ? `<p class="syn fx">${m.ficha.map(f => `<b>${esc(f.k)}:</b> ${esc(f.v)}`).join('<br>')}</p><p class="note">(Wikidata, datos estructurados)</p>` : '';
   const K = studyKit(m), pr = r => (r.p.film ? 100 : 0) + (r.p.dir ? 50 : 0) + r.s;
-  const bqs = K.take(() => true, 3, pr); if (bqs.length < 2) bqs.push(...K.fill(2 - bqs.length));
-  const extra = (flt, n) => K.html(K.take(flt, n)), bq = K.html(bqs), tail = conceptoHtml(m) + lecturasHtml(bqs), est0 = (m.estudios || []).map(s => `<p class="syn">${esc(s.texto)}${cite(`${s.autor}${s.titulo ? ', «' + s.titulo + '»' : ''}${s.anio ? ', ' + s.anio : ''}`, s.url)}</p>${s.trad ? '<p class="note">Resumen traducido automáticamente.</p>' : ''}`).join(''), est = bq + est0 + tail;
+  const bqs = K.take(() => true, 2, pr); 
+  const extra = (flt, n) => K.html(K.take(flt, n)), bq = K.html(bqs), tail = '', est0 = (m.estudios || []).map(s => `<p class="syn">${esc(s.texto)}${cite(`${s.autor}${s.titulo ? ', «' + s.titulo + '»' : ''}${s.anio ? ', ' + s.anio : ''}`, s.url)}</p>${s.trad ? '<p class="note">Resumen traducido automáticamente.</p>' : ''}`).join(''), est = bq + est0 + tail;
   const q = encodeURIComponent(`"${m.sub || m.title}"`), site = (d, l) => `<a class="tg busq" href="https://www.google.com/search?q=${encodeURIComponent('site:' + d)}+${q}+${encodeURIComponent(m.year || '')}" target="_blank" rel="noopener">${l} ↗</a>`;
   const web = `<p class="note">Búsquedas en medios especializados (se abren afuera; revisá cada fuente):</p><div class="tags">${site('rogerebert.com', 'Roger Ebert')}${site('sensesofcinema.com', 'Senses of Cinema')}${site('criterion.com', 'Criterion')}${site('mubi.com/notebook', 'MUBI Notebook')}${site('bfi.org.uk', 'BFI')}</div>`;
   const nT = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -4908,11 +4908,11 @@ function ovHtml(m) {
   const dirTxt = m.director && m.director.texto ? (() => { const ss = String(m.director.texto).split(/(?<=[.!?])\s+/), keep = ss.filter(x => !/(interpret[óo]|personific[óo]|actu[óo]|apareci[óo]|encarn[óo]|\bcameo\b|\bpapel de\b)/i.test(x) && !/^[^.]{0,90}\bfue (un|una) (director|cineasta|guionista|productor)[^.]*\.$/i.test(x.trim())); return (keep.length ? keep : []).join(' '); })() : '';
   const ctxBody = [
     // (guía de lectura eliminada)
-    sec('Cómo está hecha', P(rv('distinta'), m.wiki) + extra(r => r.p.tec || r.p.tag || r.p.film, 1)),
-    sec('Con quién dialoga', P(rv('dialogo'), m.wiki) + extra(r => r.p.tag || r.p.cty || r.p.era, 1)),
-    sec('El director en su obra', (dirTxt ? `<p class="syn">${esc(dirTxt)}${cite(m.director.fuente, m.director.nombre ? 'https://es.wikipedia.org/wiki/' + encodeURIComponent(m.director.nombre.replace(/ /g, '_')) : '')}</p>` : '') + extra(r => r.p.dir, 2)),
-    sec('Lo que dicen los estudios', est ? '<p class="note">Lo que dicen libros y estudios sobre esta película, su director, su corriente o su época. Si no hay nada específico, te dejo una idea de teoría para mirarla distinto. Todo en español, con autoría y página.</p>' + est : ''),
-    sec('Debates y recepción', P(rv('recepcion'), m.wiki) + extra(r => r.p.tem || r.p.era || r.p.cty, 1)),
+    sec('Cómo está hecha', P(rv('distinta'), m.wiki)),
+    sec('Con quién dialoga', P(rv('dialogo'), m.wiki)),
+    sec('El director en su obra', (dirTxt ? `<p class="syn">${esc(dirTxt)}${cite(m.director.fuente, m.director.nombre ? 'https://es.wikipedia.org/wiki/' + encodeURIComponent(m.director.nombre.replace(/ /g, '_')) : '')}</p>` : '') + extra(r => r.p.dir, 1)),
+    sec('Lo que dicen los estudios', est ? '<p class="note">Citas de libros y estudios, en español, con autoría y página.</p>' + est : ''),
+    sec('Debates y recepción', P(rv('recepcion'), m.wiki)),
     m.reading && m.reading.nota ? sec('Nota editorial', `<p class="syn">${esc(m.reading.nota)}</p>`) : ''
   ].filter(Boolean).join('');
   const blocks = [['Contexto (información)', ctxBody ? glLink(ctxBody, 4) : '']].filter(x => x[1]);
@@ -6535,7 +6535,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 07:30 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 08:00 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
@@ -6618,7 +6618,7 @@ const bFu = () => Object.fromEntries(((window.BIBLIO || {}).fuentes || []).map(f
 
 /* ---------- estudios vivos: cada película recibe fragmentos de la biblioteca por varios caminos ---------- */
 const STEC = new Set('montaje plano-secuencia encuadre sonido color mirada-camara ritmo silencio fuera-campo montaje-discontinuo realismo artificio duracion narrador suspenso'.split(' '));
-const CTYR = [[/latin|argentin|brazil|brasil|cuba|mexic|chile|peru|bolivia|urugu|colomb|venez/i, /latinoamer|tercer cine|cinema novo/i], [/chin|hong kong|taiw/i, /cine chino|nuevo cine chino/i], [/sovi|russia|ussr|uzbek|georgia|ukrain|kazakh|czech|polish|yugoslav/i, /sovi|socialista/i], [/ital/i, /neorreal|giallo/i], [/french|franc/i, /nouvelle vague/i], [/german/i, /expresion/i], [/american|united states/i, /hollywood|slasher|cine de terror|camp/i]];
+const CTYR = [[/latin|argentin|brazil|brasil|cuba|mexic|chile|peru|bolivia|urugu|colomb|venez/i, /latinoamer|cinema novo/i], [/chin|hong kong|taiw/i, /cine chino|nuevo cine chino/i], [/sovi|russia|ussr|uzbek|georgia|ukrain|kazakh|czech|polish|yugoslav/i, /sovi|socialista/i], [/ital/i, /neorreal|giallo/i], [/french|franc/i, /nouvelle vague/i], [/german/i, /expresion/i]];
 const hsh = t => [...String(t)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 function bibPool(m) {
   const B = bibCitas(); if (!B) return [];
@@ -6631,8 +6631,8 @@ function bibPool(m) {
     if ((x.films || []).some(f => T.includes(bnorm(f))) || T.some(t => t.length >= 6 && tx.includes(' ' + t + ' '))) p.film = 6;
     if (xd.length <= 2 && D.some(d => (xd.some(y => bnorm(y) === d) || !xd.length) && sur(d).length >= 5 && (tx.includes(' ' + sur(d) + ' ') || bnorm(x.autor).includes(sur(d))))) p.dir = 4;
     if (ks.some(k => tg.some(t => t === k || (t.length >= 6 && k.length >= 6 && ((' ' + k + ' ').includes(' ' + t + ' ') || (' ' + t + ' ').includes(' ' + k + ' ')))))) p.tag = 3;
-    if (cr.some(r => r.test(kj))) p.cty = 2.5;
-    if (era && era.test(kj)) p.era = 1.5;
+    if (cr.some(r => r.test(kj))) p.cty = 3;
+    if (era && era.test(kj)) p.era = 3;
     const sh = (x.temas || []).filter(t => th.has(t)); if (sh.length) { p.tem = sh.length >= 2 ? 2 : 1; if (sh.some(t => STEC.has(t))) p.tec = 2; }
     return { x, p, s: Object.values(p).reduce((a, b) => a + b, 0) };
   }).filter(r => r.s > 0);
@@ -6642,7 +6642,7 @@ function studyKit(m) {
   const pool = bibPool(m), used = new Set(), F = bFu(), B = bibCitas();
   const why = r => { const o = ['film', 'dir', 'tag', 'cty', 'tec', 'era', 'tem'].find(k => r.p[k]); return o ? WHYL[o] : 'para pensar el cine'; };
   const take = (flt, n, rank) => {
-    const c = pool.filter(r => flt(r) && !used.has(r.x.id)).sort((a, b) => (rank ? rank(b) - rank(a) : b.s - a.s) || hsh(m.id + a.x.id) - hsh(m.id + b.x.id)), out = [], src = new Set();
+    const c = pool.filter(r => r.s >= 3 && flt(r) && !used.has(r.x.id)).sort((a, b) => (rank ? rank(b) - rank(a) : b.s - a.s) || hsh(m.id + a.x.id) - hsh(m.id + b.x.id)), out = [], src = new Set();
     for (const r of c) { if (out.length >= n) break; if (src.has(r.x.fuente) && c.some(z => !src.has(z.x.fuente) && !out.includes(z) && !used.has(z.x.id))) continue; src.add(r.x.fuente); out.push(r); used.add(r.x.id); }
     return out;
   };
