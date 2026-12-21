@@ -3109,11 +3109,13 @@ button,a,input,select{touch-action:manipulation}
     const toEs = async arr => { const o = []; for (const t of arr) { let v = isEsTxt(t) ? t : (t.length > 480 ? null : await tr(t, x_lang_of(t))); if (!v || !isEsTxt(v)) return []; o.push(v); } return o; };
     const x_lang_of = () => 'en';
     const ANA = /^(?:Este|Esta|Estos|Estas|Esto|Ello|Así|Sin embargo|Por (?:ello|lo tanto|eso|tanto)|Además|También|Pero|Y|Dich[oa]s?|Tal(?:es)?|Ésta|Éste|This|These|Those|However|Thus|Therefore|Moreover|Also|But|It|Its|They|Such|Then|Hence|In addition)(?![A-Za-zÀ-ÿ])/;
-    const FRAME = /^(?:Este|Esta) (?:trabajo|art[ií]culo|estudio|texto|ensayo|investigaci[oó]n|libro|tesis)|^This (?:paper|article|study|essay|chapter|book|thesis|work)/;
+    // Frases de "presentación" del propio artículo ("este artículo trata de…") no dicen nada del film
+    const META = /\b(?:este|esta|presente|nuestro|nuestra) (?:art[ií]culo|trabajo|estudio|ensayo|texto|cap[ií]tulo|investigaci[oó]n|libro|tesis|an[aá]lisis|propuesta)|\b(?:this|the present|our) (?:paper|article|study|essay|chapter|work|thesis|book|analysis|research)|\bnos proponemos|\bwe (?:propose|aim|argue|analy[sz]e|examine|discuss|present|explore)\b|\bpalabras clave|\bkeywords?\b|\bse (?:propone|pretende|analiza|presenta|examina|discute)\b|\bis (?:analy[sz]ed|examined|discussed)\b/i;
+    const refers = t => { const n = norm(t); return (nt.length >= 3 && n.includes(nt)) || (last.length >= 4 && n.includes(last)); };
     const citas = [];
     for (const { x, abs } of rel) {
       if (citas.length >= 2) break;
-      const sent = abs.split(/(?<=[.!?])\s+/).find(t => { const n = t.trim().split(/\s+/).length; return n >= 6 && n <= 14 && norm(t).includes(nt) && !ANA.test(t.trim()); });
+      const sent = abs.split(/(?<=[.!?])\s+/).find(t => { const n = t.trim().split(/\s+/).length; return n >= 6 && n <= 14 && refers(t) && !META.test(t) && !ANA.test(t.trim()); });
       if (!sent) continue;
       const raw = sent.trim().replace(/[.!?]+$/, '');
       const es = (await toEs([raw]))[0];
@@ -3127,8 +3129,8 @@ button,a,input,select{touch-action:manipulation}
       const S = sents(abs), ok = (s, i) => s && nw(s) >= 9 && nw(s) <= 45 && !BAD.test(s) && !PLOT.test(s) && /[.!?"»]$/.test(s);
       let best = null;
       S.forEach((s, i) => {
-        if (!ok(s, i) || (ANA.test(s) && !FRAME.test(s))) return;
-        const nx = S[i + 1], two = ok(nx, i + 1) && nw(s) + nw(nx) <= 60 && (nx.match(KEY) || []).length > 0, v = (s.match(KEY) || []).length * 2 + (two ? (nx.match(KEY) || []).length : 0) + (norm(s).includes(nt) ? 30 : 0);
+        if (!ok(s, i) || ANA.test(s) || META.test(s) || !refers(s)) return;
+        const nx = S[i + 1], two = ok(nx, i + 1) && nw(s) + nw(nx) <= 60 && (nx.match(KEY) || []).length > 0 && !META.test(nx), v = (s.match(KEY) || []).length * 2 + (two ? (nx.match(KEY) || []).length : 0) + (norm(s).includes(nt) ? 30 : 0);
         if (!v) return;
         if (!best || v > best.v) best = { v, ss: two ? [s, nx] : [s] };
       });
@@ -3616,7 +3618,12 @@ button,a,input,select{touch-action:manipulation}
       const r = await wget({ prop: 'extracts', explaintext: '1', exlimit: '1', titles: dirName }, 'en.wikiquote.org'), pg = (r.query.pages || [])[0];
       if (pg && !pg.missing && pg.extract) for (const l of pg.extract.split('\n').map(x => x.replace(/^[*#:\s]+/, '').trim())) { const n = nw(l); if (n >= 16 && n <= 70 && /[.!?"”]$/.test(l) && !/^(source|see also|external|about|misattributed)/i.test(l)) { const d = densidad(l); if (d.v >= 2.4 && d.concepts.length >= 1) cands.push({ t: l.replace(/^["“]|["”]$/g, ''), lang: 'en', tipo: 'director', autor: dirName, fuente: 'Wikiquote, «' + dirName + '»', url: 'https://en.wikiquote.org/wiki/' + encodeURIComponent(dirName.replace(/ /g, '_')), d: { ...d, fn: 'El director dice' }, orig: 'q' }); } }
     } catch (_) {} }
-    const good = cands.filter(c => c.d.ok || (c.tipo === 'director' && c.d.fn === 'El director dice')).sort((a, b) => (b.d.v + (b.tipo === 'acad' ? .8 : 0)) - (a.d.v + (a.tipo === 'acad' ? .8 : 0)));
+    const nmz = [base.title, esTitle, wikiTitle].filter(Boolean).map(t => norm(String(t).replace(/\s*\(.*?\)\s*/g, ' ').trim())).filter(t => t.length >= 3), dl = dirName ? norm(sur(dirName)) : '';
+    const META2 = /\b(?:este|esta|presente|nuestro|nuestra) (?:art[ií]culo|trabajo|estudio|ensayo|texto|cap[ií]tulo|investigaci[oó]n|libro|tesis|an[aá]lisis|propuesta)|\b(?:this|the present|our) (?:paper|article|study|essay|chapter|work|thesis|book|analysis|research)|\bnos proponemos|\bwe (?:propose|aim|argue|analy[sz]e|examine|discuss|present|explore)\b|\bpalabras clave|\bkeywords?\b|\bse (?:propone|pretende|analiza|presenta|examina|discute)\b/i;
+    const aludeFilm = c => { const n = norm(c.t); if (nmz.some(k => n.includes(k)) || (dl.length >= 4 && n.includes(dl))) return true; return c.tipo === 'enciclopedia' && /\b(the film|this film|the movie|la pel[ií]cula|el film|la cinta|the picture)\b/i.test(c.t); };
+    // En los académicos se recorta el pasaje: sin frases de presentación, empezando y terminando en frases que aludan al film o al director
+    for (const c of cands) if (c.tipo === 'acad') { const ss = c.t.split(/(?<=[.!?])\s+/).filter(z => !META2.test(z)), ref = ss.map(z => aludeFilm({ t: z, tipo: 'acad' })), a = ref.indexOf(true), b = ref.lastIndexOf(true); c.t = a < 0 ? '' : ss.slice(a, b + 1).join(' '); if (a >= 0 && nw(c.t) < 9) c.t = ''; c.d = densidad(c.t || ' '); }
+    const good = cands.filter(c => c.t && !META2.test(c.t) && (c.tipo === 'director' || aludeFilm(c))).filter(c => c.d.ok || (c.tipo === 'director' && c.d.fn === 'El director dice')).sort((a, b) => (b.d.v + (b.tipo === 'acad' ? .8 : 0)) - (a.d.v + (a.tipo === 'acad' ? .8 : 0)));
     const out = [], used = new Set(), tried = { n: 0 };
     const take = async c => {
       if (tried.n >= 7 || out.some(o => jacc(o.original, c.t) > .5)) return false; tried.n++;
@@ -4260,7 +4267,7 @@ button,a,input,select{touch-action:manipulation}
       return bad(404, 'no encontrado');
     } catch (e) { try { console.error('[api]', u, e && e.message); } catch (_) {} return bad(502, 'Wikipedia no respondió'); }
   };
-  window.__wiki = { SEEDS, GEN, clean, summary, qn: () => QN, densidad, glos, pasajes, looksEs, titEs, esItems, criticasDe, explicarTemas, papers };
+  window.__wiki = { SEEDS, GEN, clean, summary, qn: () => QN, densidad, glos, pasajes, looksEs, titEs, esItems, criticasDe, explicarTemas, papers, citasFilm };
 })();
 </script>
 <script>/* Glosario de la app: definiciones de redacción propia (no copiadas de ninguna fuente).
@@ -6497,7 +6504,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 20/12 21:58 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 20/12 23:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
