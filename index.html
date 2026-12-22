@@ -3137,7 +3137,7 @@ button,a,input,select{touch-action:manipulation}
   }
   // Textos académicos: los busca el algoritmo en OpenAlex y deja sólo los de acceso abierto que llevan directo al PDF.
   async function papers(title, dir, year, terms) { // con caché en el dispositivo (30 días si hubo estudios, 1 día si no)
-    const ck = 'cine:pap3:' + norm(title) + '|' + norm(dir || '') + '|' + (terms || []).length;
+    const ck = 'cine:pap4:' + norm(title) + '|' + norm(dir || '') + '|' + (terms || []).length;
     try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && Date.now() - c.t < (c.v.estudios.length ? 30 : 1) * 864e5) return { ...c.v, diag: [...(c.v.diag || []), ['caché', 'resultado guardado en el dispositivo', 1]] }; } catch (_) {}
     const v = await papers0(title, dir, year, terms);
     try { if (v.estudios && v.diag && !v.diag.some(d => d[2] === 'error' && !v.estudios.length)) localStorage.setItem(ck, JSON.stringify({ t: Date.now(), v: { textos: v.textos, citas: v.citas, estudios: v.estudios, absr: v.absr, diag: v.diag, ambito: v.ambito } })); } catch (_) {}
@@ -3148,6 +3148,7 @@ button,a,input,select{touch-action:manipulation}
     const DG = []; // diagnóstico: cuántos resultados da cada fuente y cuántos pasan cada filtro
     const last = dir ? norm(sur(dir)) : '', ndir = dir ? norm(dir) : '';
     const pdf = x => { const l = x.best_oa_location && x.best_oa_location.pdf_url; return l && /^https:\/\//.test(l) ? l : null; };
+    const T = t => tagless(t).replace(/\s+/g, ' ').trim();
     const link = x => pdf(x) || ((x.best_oa_location && x.best_oa_location.landing_page_url) || (x.primary_location && x.primary_location.landing_page_url) || '').replace(/^(?!https:\/\/).*$/, '') || null;
     const FW = /\b(films?|cinema|cinematic|movie|filmmaker|director|pel[ií]culas?|cine|cinematogr[aá]fic[oa]s?|cineasta|cin[eé]ma|filme|cinematografia)\b/i;
     const AU = a => (a || []).map(n => ({ author: { display_name: n } }));
@@ -3161,6 +3162,7 @@ button,a,input,select{touch-action:manipulation}
     const T0 = String(title).replace(/\s*\(.*?\)\s*/g, ' ').trim();
     const tm = (terms || []).slice(0, 2);
     const [rFilm, rDir, ...rTerms] = await Promise.all([qAll('"' + T0 + '" ' + (dir || '') + ' film', 'film'), dir && dir.trim().split(/\s+/).length >= 2 ? qAll('"' + dir + '" film', 'director') : Promise.resolve([]), ...tm.map(t => qAll('"' + t + '" cinema', 'corriente'))]);
+    for (const r of [rFilm, rDir, ...rTerms]) for (const it of r) { it.x.title = T(it.x.title); const so = it.x.primary_location && it.x.primary_location.source; if (so) so.display_name = T(so.display_name); }
     const dedup = arr => { const seen = new Set(); return arr.filter(({ x }) => { const k = norm(x.title || '').slice(0, 60); if (!k || seen.has(k)) return false; seen.add(k); return true; }); };
     const byTitle = ({ x, abs }) => { const hay = norm((x.title || '') + ' ' + abs), raw = (x.title || '') + ' ' + abs; return link(x) && abs.length >= 120 && hay.includes(nt) && FW.test(raw) && (nt.length >= 8 || (last && hay.includes(last))); };
     const byDir = ({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(ndir) && FW.test((x.title || '') + ' ' + abs);
@@ -3169,7 +3171,7 @@ button,a,input,select{touch-action:manipulation}
     if (!rel.length && ndir) { rel = dedup(rDir).filter(byDir); scope = 'director'; DG.push(['filtro', 'sobre el director', rel.length]); }
     if (!rel.length) for (let i = 0; i < tm.length; i++) { const nk = norm(tm[i]); const got = dedup(rTerms[i] || []).filter(({ x, abs }) => link(x) && abs.length >= 200 && norm((x.title || '') + ' ' + abs).includes(nk) && FW.test((x.title || '') + ' ' + abs)); DG.push(['filtro', 'sobre «' + tm[i] + '»', got.length]); if (got.length) { rel = got; alt = [nk]; scope = 'corriente'; break; } }
     rel = rel.sort((a, b) => (b.x.cited_by_count || 0) - (a.x.cited_by_count || 0)).slice(0, 6);
-    const who = x => { const a = (x.authorships || []).map(z => z.author && z.author.display_name).filter(Boolean); return a.length > 2 ? a.slice(0, 2).join(', ') + ' et al.' : a.join(', ') || 'Autoría no indicada'; };
+    const who = x => { const a = (x.authorships || []).map(z => z.author && z.author.display_name).filter(Boolean).map(tagless); return a.length > 2 ? a.slice(0, 2).join(', ') + ' et al.' : a.join(', ') || 'Autoría no indicada'; };
     const venue = x => (x.primary_location && x.primary_location.source && x.primary_location.source.display_name) || '';
     const textos = rel.filter(({ x }) => pdf(x)).map(({ x }) => ({ titulo: x.title, detalle: [who(x), venue(x), x.publication_year, 'PDF'].filter(Boolean).join(' · '), url: pdf(x) }));
     // El idioma se decide por el texto, no por la etiqueta de la base (hay artículos "es" con resumen en inglés)
@@ -3716,7 +3718,7 @@ button,a,input,select{touch-action:manipulation}
     return out;
   }
   // ---------- más fuentes abiertas (no Wikipedia): HAL (repositorio académico francés) y Zenodo ----------
-  const tagless = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&amp;|&quot;|&#39;/g, m => ({ '&nbsp;': ' ', '&amp;': '&', '&quot;': '"', '&#39;': "'" })[m]).replace(/\s+/g, ' ').trim();
+  const tagless = h => String(h || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&amp;|&quot;|&#39;|&#x27;|&#(\d+);/g, (m, n) => n ? String.fromCharCode(+n) : ({ '&nbsp;': ' ', '&amp;': '&', '&quot;': '"', '&#39;': "'", '&#x27;': "'" })[m]).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
   async function extraAbs(term, must) {
     const out = [];
     const hal = (async () => {
@@ -4550,7 +4552,8 @@ const RZF = [
 <script>'use strict';
 document.documentElement.classList.add('js');
 const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const unTag = s => String(s).replace(/<\/?[a-zA-Z][^>]*>/g, '').replace(/&lt;\/?[a-zA-Z][^&]*?&gt;/g, '').replace(/&(?:nbsp|amp|quot|#39|lt|gt|#x?[0-9a-f]+);/gi, m => { const t = document.createElement('textarea'); t.innerHTML = m; return t.value.replace(/[<>]/g, ''); });
+const esc = s => unTag(String(s == null ? '' : s)).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const okUrl = u => typeof u === 'string' && /^https:\/\//.test(u);
 try { history.scrollRestoration = 'manual'; } catch (_) {}
 const AC = 'cine:accts', SS = 'cine:session';
@@ -6655,7 +6658,7 @@ function renderAcc() {
       + `<p class="fine">${n(x => x.w)} vistas · ${n(x => x.l)} me gustan · ${n(x => x.wl)} en watchlist${rs.length ? ` · promedio ${(rs.reduce((a, b) => a + b, 0) / rs.length * 2).toFixed(1)}/10` : ''}</p>`
       + `<div class="sh">Ajustes</div><div class="row"><button class="btn ${S.itlOff ? '' : 'pri'}" data-me="itl">${S.itlOff ? 'Intermedios: apagados (tocá para activar)' : 'Intermedios entre películas: activados'}</button></div><div class="row"><button class="btn ${EXPLORE ? 'pri' : ''}" data-me="exp">${EXPLORE ? 'Explorando fuera de mi gusto (tocá para volver)' : 'Explorar fuera de mi gusto'}</button></div><div class="row"><button class="btn" data-me="prefs">Géneros y directores</button><button class="btn" data-me="imp">Importar Letterboxd</button><button class="btn" data-me="out">Cerrar sesión</button></div>`
       + `<div class="sh">Pósters</div><p class="fine">Revisa que estén cargados los pósters de las películas importantes de Hitchcock y Ford.</p><div class="row"><button class="btn" data-me="pos">Revisar pósters de Hitchcock y Ford</button></div><p class="fine" id="posr"></p>`
-      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 17:20 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
+      + `<div class="sh">Tus datos</div><p class="fine">Versión de la app: 21/12 17:40 (si ves otra fecha o ninguna, tenés una versión vieja: cerrá la pestaña y abrí el link de nuevo).</p><p class="fine">Se guardan en este navegador. Si el navegador los borra, podés recuperarlos con una copia.</p><div class="row"><button class="btn" data-me="bak">Guardar copia</button><button class="btn" data-me="rst">Restaurar copia</button></div>`;
   }
   if (_same) scrollTo(0, _y);
 }
